@@ -911,63 +911,93 @@ kbd {
   border-radius: 14px;
 }
 
-.touch-dpad {
-  display: grid;
-  grid-template-columns: repeat(3, 52px);
-  grid-template-rows: repeat(3, 48px);
-  gap: 6px;
-}
-
-.touch-dpad-btn {
-  display: grid;
-  place-items: center;
+.touch-joystick {
+  position: relative;
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
   border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text);
-  border-radius: 12px;
-  font-size: 1.15rem;
-  cursor: pointer;
-  touch-action: manipulation;
+  background: radial-gradient(circle at center, rgba(11, 16, 27, 0.92) 0%, #162033 70%, #1d2b45 100%);
+  box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.55);
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.06s ease, background 0.1s ease, border-color 0.1s ease;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
-.touch-dpad-btn.is-pressed,
-.touch-dpad-btn:active {
-  background: var(--accent-dim);
+.touch-joystick.is-active {
   border-color: var(--accent);
-  color: #86efac;
-  transform: scale(0.95);
+  box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.55), 0 0 0 2px var(--accent-dim);
 }
 
-.touch-dpad-up {
-  grid-column: 2;
-  grid-row: 1;
+.touch-joystick-ring {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  border: 1px dashed rgba(139, 155, 184, 0.28);
+  pointer-events: none;
 }
 
-.touch-dpad-left {
-  grid-column: 1;
-  grid-row: 2;
+.joy-dir {
+  position: absolute;
+  font-size: 0.72rem;
+  line-height: 1;
+  color: rgba(139, 155, 184, 0.52);
+  pointer-events: none;
+  transition: color 0.1s ease, transform 0.1s ease;
 }
 
-.touch-dpad-center {
-  grid-column: 2;
-  grid-row: 2;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px dashed var(--border);
+.joy-dir-up {
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
-.touch-dpad-right {
-  grid-column: 3;
-  grid-row: 2;
+.joy-dir-down {
+  bottom: 9px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
-.touch-dpad-down {
-  grid-column: 2;
-  grid-row: 3;
+.joy-dir-left {
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.joy-dir-right {
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.touch-joystick[data-dir="UP"] .joy-dir-up,
+.touch-joystick[data-dir="DOWN"] .joy-dir-down,
+.touch-joystick[data-dir="LEFT"] .joy-dir-left,
+.touch-joystick[data-dir="RIGHT"] .joy-dir-right {
+  color: var(--accent);
+}
+
+.touch-joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  border-radius: 50%;
+  border: 1px solid #3c4f75;
+  background: radial-gradient(circle at 35% 30%, #334669 0%, #1d2940 65%, #131c2e 100%);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.touch-joystick.is-active .touch-joystick-knob {
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  border-color: var(--accent);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.6), 0 0 14px var(--accent-dim), inset 0 1px 2px rgba(134, 239, 172, 0.25);
 }
 
 .touch-actions {
@@ -1055,10 +1085,15 @@ body.is-touch-device .controls-bar .dpad {
     height: 38px;
   }
 
-  .touch-dpad {
-    grid-template-columns: repeat(3, 48px);
-    grid-template-rows: repeat(3, 48px);
-    gap: 5px;
+  .touch-joystick {
+    width: 132px;
+    height: 132px;
+  }
+
+  .touch-joystick-knob {
+    width: 54px;
+    height: 54px;
+    margin: -27px 0 0 -27px;
   }
 }
   </style>
@@ -1203,12 +1238,13 @@ body.is-touch-device .controls-bar .dpad {
 
           <!-- Touch Controls (Mobile / Touch Devices) -->
           <section id="touch-controls" class="touch-controls" aria-label="Touch Controls">
-            <div class="touch-dpad" aria-label="Touch Direction Pad">
-              <button class="touch-dpad-btn touch-dpad-up" data-dir="UP" type="button" aria-label="Turn Up">&#9650;</button>
-              <button class="touch-dpad-btn touch-dpad-left" data-dir="LEFT" type="button" aria-label="Turn Left">&#9664;</button>
-              <span class="touch-dpad-center" aria-hidden="true"></span>
-              <button class="touch-dpad-btn touch-dpad-right" data-dir="RIGHT" type="button" aria-label="Turn Right">&#9654;</button>
-              <button class="touch-dpad-btn touch-dpad-down" data-dir="DOWN" type="button" aria-label="Turn Down">&#9660;</button>
+            <div id="touch-joystick" class="touch-joystick" role="application" aria-label="Draggable Touch Joystick">
+              <div class="touch-joystick-ring" aria-hidden="true"></div>
+              <span class="joy-dir joy-dir-up" aria-hidden="true">&#9650;</span>
+              <span class="joy-dir joy-dir-down" aria-hidden="true">&#9660;</span>
+              <span class="joy-dir joy-dir-left" aria-hidden="true">&#9664;</span>
+              <span class="joy-dir joy-dir-right" aria-hidden="true">&#9654;</span>
+              <div id="touch-joystick-knob" class="touch-joystick-knob" aria-hidden="true"></div>
             </div>
             <div class="touch-actions">
               <button id="touch-btn-pause" class="btn btn-primary touch-action-btn" type="button">Pause</button>
@@ -1216,7 +1252,7 @@ body.is-touch-device .controls-bar .dpad {
                 <button id="touch-btn-scrub-back" class="btn btn-secondary touch-scrub-btn" type="button" aria-label="Scrub back">&#9664; Scrub</button>
                 <button id="touch-btn-scrub-fwd" class="btn btn-secondary touch-scrub-btn" type="button" aria-label="Scrub forward">Scrub &#9654;</button>
               </div>
-              <p class="touch-swipe-hint">Swipe board or tap pad to steer</p>
+              <p class="touch-swipe-hint">Drag joystick or swipe board to steer</p>
             </div>
           </section>
 
@@ -1262,7 +1298,7 @@ body.is-touch-device .controls-bar .dpad {
                 <button id="btn-pause" class="btn btn-secondary" type="button">Pause</button>
                 <button id="btn-new-game" class="btn btn-ghost" type="button">New Setup</button>
               </div>
-              <p class="hint">Keys: <kbd>Arrow</kbd> / <kbd>WASD</kbd> steer &middot; <kbd>Space</kbd>/<kbd>P</kbd> pause &middot; Touch: swipe board or D-Pad &middot; Controller: <kbd>D-Pad</kbd>/<kbd>Stick</kbd> steer &amp; menus, <kbd>LB</kbd>/<kbd>RB</kbd> scrub, <kbd>A</kbd>/<kbd>Start</kbd> select/resume</p>
+              <p class="hint">Keys: <kbd>Arrow</kbd> / <kbd>WASD</kbd> steer &middot; <kbd>Space</kbd>/<kbd>P</kbd> pause &middot; Touch: drag joystick or swipe board &middot; Controller: <kbd>D-Pad</kbd>/<kbd>Stick</kbd> steer &amp; menus, <kbd>LB</kbd>/<kbd>RB</kbd> scrub, <kbd>A</kbd>/<kbd>Start</kbd> select/resume</p>
               <p id="control-err" class="err-banner" role="alert" hidden></p>
             </div>
           </div>
@@ -1902,8 +1938,12 @@ function advanceSimState(state, turnsByTick, foodSpawns, targetTick, checkpoints
       }
 
       if (state.enhancedGraphics) {
+        if (state.pooGrid && state.poos.length > 0) {
+          state.pooGrid.fill(0);
+          state.poos.length = 0;
+        }
         state.bulges.push({ x: nextX, y: nextY, eatTick });
-        state.pendingPoos += 1;
+        state.pendingPoos = 1;
       }
     }
 
@@ -4524,6 +4564,90 @@ function pulseHaptic(ms = 10) {
     }
   } catch (_) {}
 }
+class TouchJoystick {
+  constructor({
+    maxRadius = 42,
+    deadzone = 14,
+    hysteresis = 1.15,
+    onDirection = () => {},
+    onUpdate = () => {},
+  } = {}) {
+    this._maxRadius = Math.max(8, Number(maxRadius) || 42);
+    this._deadzone = Math.max(2, Number(deadzone) || 14);
+    this._hysteresis = Math.max(1, Number(hysteresis) || 1.15);
+    this._onDirection = onDirection;
+    this._onUpdate = onUpdate;
+    this._active = false;
+    this._center = null;
+    this._activeDir = null;
+  }
+
+  setMaxRadius(maxRadius) {
+    if (Number.isFinite(maxRadius) && maxRadius >= 8) {
+      this._maxRadius = maxRadius;
+    }
+  }
+
+  start(centerX, centerY, clientX, clientY) {
+    this._active = true;
+    this._center = { x: Number(centerX) || 0, y: Number(centerY) || 0 };
+    this._activeDir = null;
+    return this.move(clientX, clientY);
+  }
+
+  move(clientX, clientY) {
+    if (!this._active || !this._center) return null;
+    const rawDx = (Number(clientX) || 0) - this._center.x;
+    const rawDy = (Number(clientY) || 0) - this._center.y;
+    const dist = Math.hypot(rawDx, rawDy);
+
+    const scale = dist > this._maxRadius && dist > 0 ? this._maxRadius / dist : 1;
+    const x = rawDx * scale;
+    const y = rawDy * scale;
+
+    const releaseRadius = this._deadzone * 0.65;
+    let nextDir = this._activeDir;
+
+    if (dist < releaseRadius) {
+      nextDir = null;
+    } else if (dist >= this._deadzone) {
+      const ax = Math.abs(rawDx);
+      const ay = Math.abs(rawDy);
+      if (this._activeDir === "LEFT" || this._activeDir === "RIGHT") {
+        if (ay > ax * this._hysteresis) {
+          nextDir = rawDy < 0 ? "UP" : "DOWN";
+        } else {
+          nextDir = rawDx < 0 ? "LEFT" : "RIGHT";
+        }
+      } else if (this._activeDir === "UP" || this._activeDir === "DOWN") {
+        if (ax > ay * this._hysteresis) {
+          nextDir = rawDx < 0 ? "LEFT" : "RIGHT";
+        } else {
+          nextDir = rawDy < 0 ? "UP" : "DOWN";
+        }
+      } else {
+        nextDir = ax >= ay ? (rawDx < 0 ? "LEFT" : "RIGHT") : (rawDy < 0 ? "UP" : "DOWN");
+      }
+    }
+
+    const prevDir = this._activeDir;
+    this._activeDir = nextDir;
+    this._onUpdate({ active: true, x, y, direction: nextDir });
+    if (nextDir != null && nextDir !== prevDir) {
+      this._onDirection(nextDir);
+      return nextDir;
+    }
+    return null;
+  }
+
+  end() {
+    if (!this._active && this._center === null && this._activeDir === null) return;
+    this._active = false;
+    this._center = null;
+    this._activeDir = null;
+    this._onUpdate({ active: false, x: 0, y: 0, direction: null });
+  }
+}
 
   // --- src/app.js ---
 const gameStore = new EventStore({
@@ -4638,6 +4762,8 @@ const el = {
   inspectorCard: document.getElementById("inspector-card"),
   gamepadBadge: document.getElementById("gamepad-badge"),
   touchControls: document.getElementById("touch-controls"),
+  touchJoystick: document.getElementById("touch-joystick"),
+  touchJoystickKnob: document.getElementById("touch-joystick-knob"),
   touchBtnPause: document.getElementById("touch-btn-pause"),
   touchBtnScrubBack: document.getElementById("touch-btn-scrub-back"),
   touchBtnScrubFwd: document.getElementById("touch-btn-scrub-fwd"),
@@ -5623,28 +5749,76 @@ if (el.canvas) {
   el.canvas.addEventListener("touchcancel", finishCanvasSwipe);
 }
 
-document.querySelectorAll(".touch-dpad-btn").forEach((btn) => {
-  let skipNextClick = false;
-  btn.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    skipNextClick = true;
-    btn.classList.add("is-pressed");
+const touchJoystick = new TouchJoystick({
+  maxRadius: 42,
+  deadzone: 14,
+  hysteresis: 1.15,
+  onDirection(dir) {
+    if (el.scrPlay.hidden || !activeGameId) return;
     pulseHaptic(10);
-    handleSteer(btn.dataset.dir);
-  });
-  const release = () => btn.classList.remove("is-pressed");
-  btn.addEventListener("pointerup", release);
-  btn.addEventListener("pointercancel", release);
-  btn.addEventListener("pointerleave", release);
-  btn.addEventListener("click", () => {
-    if (skipNextClick) {
-      skipNextClick = false;
-      return;
+    handleSteer(dir);
+  },
+  onUpdate({ active, x, y, direction }) {
+    if (el.touchJoystick) {
+      el.touchJoystick.classList.toggle("is-active", active);
+      el.touchJoystick.dataset.dir = direction || "";
     }
-    pulseHaptic(10);
-    handleSteer(btn.dataset.dir);
-  });
+    if (el.touchJoystickKnob) {
+      el.touchJoystickKnob.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    }
+  },
 });
+
+if (el.touchJoystick) {
+  let activeJoyPointerId = null;
+
+  el.touchJoystick.addEventListener("pointerdown", (e) => {
+    if (el.scrPlay.hidden || !activeGameId) return;
+    if (activeJoyPointerId !== null) return;
+    e.preventDefault();
+    activeJoyPointerId = e.pointerId;
+    if (typeof el.touchJoystick.setPointerCapture === "function") {
+      try {
+        el.touchJoystick.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    }
+    const rect = el.touchJoystick.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    touchJoystick.setMaxRadius(Math.max(28, rect.width * 0.3));
+    touchJoystick.start(cx, cy, e.clientX, e.clientY);
+  });
+
+  el.touchJoystick.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== activeJoyPointerId) return;
+    e.preventDefault();
+    touchJoystick.move(e.clientX, e.clientY);
+  });
+
+  const endJoystickDrag = (e) => {
+    if (e && e.pointerId !== undefined && e.pointerId !== activeJoyPointerId) return;
+    if (
+      activeJoyPointerId !== null &&
+      typeof el.touchJoystick.releasePointerCapture === "function"
+    ) {
+      try {
+        el.touchJoystick.releasePointerCapture(activeJoyPointerId);
+      } catch (_) {}
+    }
+    activeJoyPointerId = null;
+    touchJoystick.end();
+  };
+
+  el.touchJoystick.addEventListener("pointerup", endJoystickDrag);
+  el.touchJoystick.addEventListener("pointercancel", endJoystickDrag);
+  el.touchJoystick.addEventListener("lostpointercapture", endJoystickDrag);
+  if (typeof window !== "undefined") {
+    window.addEventListener("blur", () => {
+      activeJoyPointerId = null;
+      touchJoystick.end();
+    });
+  }
+}
 
 if (el.touchBtnPause) {
   el.touchBtnPause.addEventListener("click", () => {

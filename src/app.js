@@ -17,6 +17,7 @@ import { drawEnhancedBoard, drawSpeciesPreview } from "./enhanced-renderer.js";
 import {
   SwipeRecognizer,
   TouchHoldRepeater,
+  TouchJoystick,
   isTouchEnvironment,
   pulseHaptic,
 } from "./touch.js";
@@ -133,6 +134,8 @@ const el = {
   inspectorCard: document.getElementById("inspector-card"),
   gamepadBadge: document.getElementById("gamepad-badge"),
   touchControls: document.getElementById("touch-controls"),
+  touchJoystick: document.getElementById("touch-joystick"),
+  touchJoystickKnob: document.getElementById("touch-joystick-knob"),
   touchBtnPause: document.getElementById("touch-btn-pause"),
   touchBtnScrubBack: document.getElementById("touch-btn-scrub-back"),
   touchBtnScrubFwd: document.getElementById("touch-btn-scrub-fwd"),
@@ -1118,28 +1121,76 @@ if (el.canvas) {
   el.canvas.addEventListener("touchcancel", finishCanvasSwipe);
 }
 
-document.querySelectorAll(".touch-dpad-btn").forEach((btn) => {
-  let skipNextClick = false;
-  btn.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    skipNextClick = true;
-    btn.classList.add("is-pressed");
+const touchJoystick = new TouchJoystick({
+  maxRadius: 42,
+  deadzone: 14,
+  hysteresis: 1.15,
+  onDirection(dir) {
+    if (el.scrPlay.hidden || !activeGameId) return;
     pulseHaptic(10);
-    handleSteer(btn.dataset.dir);
-  });
-  const release = () => btn.classList.remove("is-pressed");
-  btn.addEventListener("pointerup", release);
-  btn.addEventListener("pointercancel", release);
-  btn.addEventListener("pointerleave", release);
-  btn.addEventListener("click", () => {
-    if (skipNextClick) {
-      skipNextClick = false;
-      return;
+    handleSteer(dir);
+  },
+  onUpdate({ active, x, y, direction }) {
+    if (el.touchJoystick) {
+      el.touchJoystick.classList.toggle("is-active", active);
+      el.touchJoystick.dataset.dir = direction || "";
     }
-    pulseHaptic(10);
-    handleSteer(btn.dataset.dir);
-  });
+    if (el.touchJoystickKnob) {
+      el.touchJoystickKnob.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    }
+  },
 });
+
+if (el.touchJoystick) {
+  let activeJoyPointerId = null;
+
+  el.touchJoystick.addEventListener("pointerdown", (e) => {
+    if (el.scrPlay.hidden || !activeGameId) return;
+    if (activeJoyPointerId !== null) return;
+    e.preventDefault();
+    activeJoyPointerId = e.pointerId;
+    if (typeof el.touchJoystick.setPointerCapture === "function") {
+      try {
+        el.touchJoystick.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    }
+    const rect = el.touchJoystick.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    touchJoystick.setMaxRadius(Math.max(28, rect.width * 0.3));
+    touchJoystick.start(cx, cy, e.clientX, e.clientY);
+  });
+
+  el.touchJoystick.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== activeJoyPointerId) return;
+    e.preventDefault();
+    touchJoystick.move(e.clientX, e.clientY);
+  });
+
+  const endJoystickDrag = (e) => {
+    if (e && e.pointerId !== undefined && e.pointerId !== activeJoyPointerId) return;
+    if (
+      activeJoyPointerId !== null &&
+      typeof el.touchJoystick.releasePointerCapture === "function"
+    ) {
+      try {
+        el.touchJoystick.releasePointerCapture(activeJoyPointerId);
+      } catch (_) {}
+    }
+    activeJoyPointerId = null;
+    touchJoystick.end();
+  };
+
+  el.touchJoystick.addEventListener("pointerup", endJoystickDrag);
+  el.touchJoystick.addEventListener("pointercancel", endJoystickDrag);
+  el.touchJoystick.addEventListener("lostpointercapture", endJoystickDrag);
+  if (typeof window !== "undefined") {
+    window.addEventListener("blur", () => {
+      activeJoyPointerId = null;
+      touchJoystick.end();
+    });
+  }
+}
 
 if (el.touchBtnPause) {
   el.touchBtnPause.addEventListener("click", () => {

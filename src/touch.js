@@ -101,3 +101,88 @@ export function pulseHaptic(ms = 10) {
     }
   } catch (_) {}
 }
+
+export class TouchJoystick {
+  constructor({
+    maxRadius = 42,
+    deadzone = 14,
+    hysteresis = 1.15,
+    onDirection = () => {},
+    onUpdate = () => {},
+  } = {}) {
+    this._maxRadius = Math.max(8, Number(maxRadius) || 42);
+    this._deadzone = Math.max(2, Number(deadzone) || 14);
+    this._hysteresis = Math.max(1, Number(hysteresis) || 1.15);
+    this._onDirection = onDirection;
+    this._onUpdate = onUpdate;
+    this._active = false;
+    this._center = null;
+    this._activeDir = null;
+  }
+
+  setMaxRadius(maxRadius) {
+    if (Number.isFinite(maxRadius) && maxRadius >= 8) {
+      this._maxRadius = maxRadius;
+    }
+  }
+
+  start(centerX, centerY, clientX, clientY) {
+    this._active = true;
+    this._center = { x: Number(centerX) || 0, y: Number(centerY) || 0 };
+    this._activeDir = null;
+    return this.move(clientX, clientY);
+  }
+
+  move(clientX, clientY) {
+    if (!this._active || !this._center) return null;
+    const rawDx = (Number(clientX) || 0) - this._center.x;
+    const rawDy = (Number(clientY) || 0) - this._center.y;
+    const dist = Math.hypot(rawDx, rawDy);
+
+    const scale = dist > this._maxRadius && dist > 0 ? this._maxRadius / dist : 1;
+    const x = rawDx * scale;
+    const y = rawDy * scale;
+
+    const releaseRadius = this._deadzone * 0.65;
+    let nextDir = this._activeDir;
+
+    if (dist < releaseRadius) {
+      nextDir = null;
+    } else if (dist >= this._deadzone) {
+      const ax = Math.abs(rawDx);
+      const ay = Math.abs(rawDy);
+      if (this._activeDir === "LEFT" || this._activeDir === "RIGHT") {
+        if (ay > ax * this._hysteresis) {
+          nextDir = rawDy < 0 ? "UP" : "DOWN";
+        } else {
+          nextDir = rawDx < 0 ? "LEFT" : "RIGHT";
+        }
+      } else if (this._activeDir === "UP" || this._activeDir === "DOWN") {
+        if (ax > ay * this._hysteresis) {
+          nextDir = rawDx < 0 ? "LEFT" : "RIGHT";
+        } else {
+          nextDir = rawDy < 0 ? "UP" : "DOWN";
+        }
+      } else {
+        nextDir = ax >= ay ? (rawDx < 0 ? "LEFT" : "RIGHT") : (rawDy < 0 ? "UP" : "DOWN");
+      }
+    }
+
+    const prevDir = this._activeDir;
+    this._activeDir = nextDir;
+    this._onUpdate({ active: true, x, y, direction: nextDir });
+    if (nextDir != null && nextDir !== prevDir) {
+      this._onDirection(nextDir);
+      return nextDir;
+    }
+    return null;
+  }
+
+  end() {
+    if (!this._active && this._center === null && this._activeDir === null) return;
+    this._active = false;
+    this._center = null;
+    this._activeDir = null;
+    this._onUpdate({ active: false, x: 0, y: 0, direction: null });
+  }
+}

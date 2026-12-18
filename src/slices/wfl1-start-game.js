@@ -437,8 +437,12 @@ function advanceSimState(state, turnsByTick, foodSpawns, targetTick, checkpoints
       }
 
       if (state.enhancedGraphics) {
+        if (state.pooGrid && state.poos.length > 0) {
+          state.pooGrid.fill(0);
+          state.poos.length = 0;
+        }
         state.bulges.push({ x: nextX, y: nextY, eatTick });
-        state.pendingPoos += 1;
+        state.pendingPoos = 1;
       }
     }
 

@@ -1,0 +1,4262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snake — Event-Modeled Edition</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #0b101b;
+  --surface: #121a2a;
+  --surface-2: #182238;
+  --border: #253352;
+  --text: #e6edf7;
+  --muted: #8b9bb8;
+  --accent: #22c55e;
+  --accent-dim: rgba(34, 197, 94, 0.16);
+  --danger: #ef4444;
+  --danger-dim: rgba(239, 68, 68, 0.16);
+  --amber: #f59e0b;
+  --blue: #38bdf8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #131f35 0%, var(--bg) 60%);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  line-height: 1.45;
+}
+
+.shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.15rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.brand-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--accent);
+  box-shadow: 0 0 14px var(--accent);
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 920px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.15rem;
+}
+
+.card-head {
+  margin-bottom: 0.9rem;
+}
+
+.row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-head h2 {
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
+}
+
+.slc-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.start-card {
+  max-width: 520px;
+}
+
+.start-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 0.95rem;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  font: 600 0.88rem/1.2 inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #052e16;
+}
+
+.btn-primary:hover {
+  background: #4ade80;
+}
+
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-secondary:hover {
+  border-color: var(--blue);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-ghost:hover {
+  background: var(--surface-2);
+}
+
+.play-area {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.play-area[hidden],
+.card[hidden],
+.err-banner[hidden] {
+  display: none;
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+@media (max-width: 680px) {
+  .hud {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.hud-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.hud-item span {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.hud-item strong {
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-pill {
+  color: var(--accent);
+}
+
+.status-pill.is-paused {
+  color: var(--amber);
+}
+
+.status-pill.is-over {
+  color: var(--danger);
+}
+
+.canvas-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+#board-canvas {
+  width: min(100%, 480px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  background: #070b14;
+  border: 1px solid #1e293b;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(7, 11, 20, 0.82);
+  backdrop-filter: blur(4px);
+  border-radius: 14px;
+  padding: 1rem;
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+.overlay-card {
+  width: min(100%, 320px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.overlay-card h3 {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 1.35rem;
+}
+
+.summary-list {
+  margin: 0 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.summary-list > div {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.summary-list dt {
+  color: var(--muted);
+}
+
+.summary-list dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.overlay-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.15rem;
+  padding: 0.9rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 40px);
+  grid-template-rows: repeat(2, 38px);
+  gap: 4px;
+}
+
+.dpad-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.dpad-btn:hover {
+  border-color: var(--accent);
+}
+
+.dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.dpad-down {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.control-meta {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.75rem;
+}
+
+.err-banner {
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--danger);
+  background: var(--danger-dim);
+  color: #fecaca;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.score-table th,
+.score-table td {
+  text-align: left;
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.score-table th {
+  color: var(--muted);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.empty-cell {
+  color: var(--muted);
+  text-align: center;
+  padding: 0.9rem 0.5rem;
+}
+
+.count-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.event-log {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.evt-row {
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.78rem;
+}
+
+.evt-row.is-err {
+  border-color: var(--danger);
+  background: var(--danger-dim);
+}
+
+.evt-row.is-scoreboard {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.evt-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.evt-meta {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.evt-props {
+  color: var(--muted);
+  margin-top: 0.18rem;
+  word-break: break-word;
+}
+
+.canvas-wrap.is-scrubbing {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 0 22px rgba(56, 189, 248, 0.14);
+}
+
+.scrubber-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.scrubber-bar.is-scrubbing {
+  border-color: var(--blue);
+}
+
+.scrub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.scrub-head > div {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.scrub-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.scrub-badge.is-scrubbing {
+  border-color: var(--blue);
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--blue);
+}
+
+.scrub-badge.is-paused {
+  border-color: var(--amber);
+  background: rgba(245, 158, 11, 0.14);
+  color: var(--amber);
+}
+
+.scrub-badge.is-over {
+  border-color: var(--danger);
+  background: var(--danger-dim);
+  color: #fecaca;
+}
+
+.scrub-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+#history-scrubber {
+  flex: 1;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.scrub-step-btn {
+  min-width: 32px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 700 0.76rem/1 inherit;
+  cursor: pointer;
+}
+
+.scrub-step-btn:hover:not(:disabled) {
+  border-color: var(--blue);
+}
+
+.scrub-step-btn:disabled,
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.scrub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.score-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.score-table tbody tr.is-clickable:hover {
+  background: var(--surface-2);
+}
+
+.evt-row.is-clickable {
+  cursor: pointer;
+  transition: border-color 0.12s ease;
+}
+
+.evt-row.is-clickable:hover {
+  border-color: var(--blue);
+}
+
+.evt-row.is-future {
+  opacity: 0.45;
+}
+
+.evt-row.is-other-branch {
+  border-style: dashed;
+  opacity: 0.68;
+}
+
+.evt-row.is-inherited {
+  border-style: dotted;
+}
+
+.evt-row.is-current {
+  border-color: var(--blue);
+  background: rgba(56, 189, 248, 0.16);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+  opacity: 1;
+}
+
+.evt-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.evt-current-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--blue);
+  background: rgba(56, 189, 248, 0.18);
+  color: var(--blue);
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.evt-current-pill[hidden] {
+  display: none;
+}
+
+.scrub-heads-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
+}
+
+.scrub-heads-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.scrub-heads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.head-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.head-chip:hover {
+  border-color: var(--blue);
+}
+
+.head-chip.is-active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.head-chip-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.head-chip-meta {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.gamepad-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gamepad-badge.is-connected {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: #86efac;
+}
+
+.is-gp-focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25);
+}
+
+.scrub-controls.is-gp-focus {
+  border-radius: 10px;
+  padding: 2px;
+}
+
+.field.is-gp-focus {
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.touch-controls {
+  display: none;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.touch-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(3, 48px);
+  gap: 6px;
+}
+
+.touch-dpad-btn {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 12px;
+  font-size: 1.15rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.06s ease, background 0.1s ease, border-color 0.1s ease;
+}
+
+.touch-dpad-btn.is-pressed,
+.touch-dpad-btn:active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: #86efac;
+  transform: scale(0.95);
+}
+
+.touch-dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.touch-dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.touch-dpad-center {
+  grid-column: 2;
+  grid-row: 2;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed var(--border);
+}
+
+.touch-dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.touch-dpad-down {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.touch-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.touch-action-btn {
+  width: 100%;
+  min-height: 46px;
+  touch-action: manipulation;
+}
+
+.touch-scrub-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+
+.touch-scrub-btn {
+  min-height: 44px;
+  padding: 0.45rem 0.5rem;
+  font-size: 0.82rem;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-swipe-hint {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (pointer: coarse), (hover: none), (max-width: 768px) {
+  .touch-controls {
+    display: grid;
+  }
+
+  .controls-bar .dpad {
+    display: none;
+  }
+}
+
+body.is-touch-device .touch-controls {
+  display: grid;
+}
+
+body.is-touch-device .controls-bar .dpad {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  .shell {
+    padding: 0.7rem;
+    gap: 0.85rem;
+  }
+
+  .topbar {
+    padding: 0.75rem 0.85rem;
+  }
+
+  .top-actions {
+    flex-wrap: wrap;
+  }
+
+  .overlay-actions {
+    flex-wrap: wrap;
+  }
+
+  #history-scrubber {
+    min-width: 0;
+  }
+
+  #history-scrubber::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  .scrub-step-btn {
+    min-width: 38px;
+    height: 38px;
+  }
+
+  .touch-dpad {
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(3, 48px);
+    gap: 5px;
+  }
+}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1>Snake</h1>
+          <p class="subtitle">21 EMD Slices &middot; 6 Pure Decision EVTs</p>
+        </div>
+      </div>
+      <nav class="top-actions">
+        <span id="gamepad-badge" class="gamepad-badge" aria-live="polite">No Controller</span>
+        <a id="btn-live-emd" class="btn btn-primary" href="https://eventmodeling.ai/emd/#events-gz=H4sIAAAAAAACA-1d2XLbvBV-FYwuOn9n6BmttqNeJU7iuE1tj-W_6T8ZXdAiLHNCkSpJeWkmt32APmKfpNhIAiRIAly02LyIHUvgAc6Ccw4-HBDff_bClzXsTXsfPNO3bu3QgTMY9oxeiP-LPp-55g8Izs0V7P0y4ta_B9B_b1nQQi1d_N20d-2YL9AvaTR7CUK44hvNoP9oL2CqXbq_b57_497xnqJmS8908MOh6YfABC58AkvVRyD0QfgAQYA5U3libT65qIvnENx7ngWeHqALzPXagcAOgA_NxQNqXk7n2twEEJiuhZ4JNiuoOuJ_2Iw74D2ioWMCDjQt6N9hlQmydDhJPt07F64Fn3vTvtEL8De3tNXCW6GvzbA3HaBfm9BDmlvAB89BJHvTe9MJIEfzDPURkbQt9EGw8I8CLPcj9D8I3R6mviDE7tDYUIvNnYk-dEwXP7-mZmH0ftgue5y3LqLAWURo7XvroDf9PjfQKB0HLkLbc9kHT7aPnvjZWzzYjuWj5tPv6A9zjZvE5geI_Rg9ywzNM8cMAsrvEf6bfXyN-ojHdUmbIyVanuu8MPaNiPkQKR19_Wg6G_zne8sk4k56PfdtCwT2v9X6XKLWM9rYW0es9SbPE_TBYPI8wL-H_edhH_-ePA8nPcR3ALEcIJYdbcnGZiGalvfkpkY0W0Oiq_LRBKwlN5QZsj70yaXnr5DpGb3PZhCmxhB_JxuG6dhLPAjoYsKCpnLGQyQc2cE51QajfLcJQ8TSr3n8iY9Gh_904BISY7pEM4NzUHFDEym096vIivEQqBUv6ZMpG17xNpxYL507ovWyriPb_Rn5MEz4wuLM5_xoQKTEvhcsMG1iEY3EYqIW2Ai4FpEWo6-Zfn5lp1CROOAjFQSVCfk8JRCHFwiTGRMKepgTChYHmMVkDkks50_hrb2Cju3GXjSSgh18Wlmxe_BX3oVFDWOBREn5eyUm8jqUum9qHZZKYxs69fnYe-Gih1H4Iro989x7eyljZgWDwFzyQ-FCLc2A_rVBsdkq1YNaeoKUwNKToUJ6opvyjKqkPGhIRzj1OwpwKngUepYX2dCwLGJQdiKZf8YJJE0ob68-XlWZSuW24S0Wm7UNrTPoOAHX7LehMfzzX34bkJ999FMwqNAMN3zrS2RgAcAD1g0miCVOXNA_crLSEnLEgK4KYpkhAlKZkTwyIzDc1T-5gQtTDX_5B_fluDYzfsTM6PCYIVkPsWFMKsuIWtZDzPczJaBtvu0yiPMYTlsSFpXzGE5Tu2f0r57tRoze-97qIidpC2kAkzkshYA4yguIcgeYiZHN5gwtBcH9M-Z9NT_eAP9urgVTGcZLtwvXDm3TAVcs6kxBpDjwv__8FwjByAAszNTICsYNRXCUkjFexluP4brKKQjTkYlU9B8pZ5nvP1gGm2MO42QlTwRz5q0QPhZiayC8GuTXH8Qi6pvApKoJEG9JYTM28Ime7olP-8AI7GgVFNqLH9y3ff47CyXixAC4BjcX519u-UZ3nvWimhY60F2GD1zrUdpURUpjMalceD7MG2vGlG82rmu7y-ZDIaf2enNCTkgKkRaZmgZAKjW4yvDoNAUMYp5KoFE2rbGVxvCaY95BR4KEqpHnLJwRF3BNGfFbZPJqxNnkYIT7xWRn2DzV6EaWrEb4K5k1apTjGcZIj4pJf4xmuBp13iGwDqg_KBYMxlTVOmDOhNHO-pLCft7jXRS1fpirSfoZl9CeEfeiqN3IFUUiYp4o3QGPPVPcOZqaecBzOlBOMnkToZAkTShFwlmtkY2b2LQNECvUAFj0BqD2Qxuih7GdaqRZAzHGUoQIx9hjSYwN_Q3UJumaj4zkSTlJ7EpvIA4QFltgXMR7TtEmkeAaEW4V-p4jskpafkOColuZcjIlDvNv8AWs0UZdoLibglEwiFb-1kduxinuK3399Pm23v7J7cZ3wVd4H2ptn8TCK944kSgEjwD9W5lkoJFGzh5MdwlBIoEUISyqIKUTkZJ2SlWUDElVIsp8Xs4qmhJH6J_HR-UbiHZiAzR5L70QvHfQrhm0VJjlaW2bVaMA0T0zXRdx4hO2IBic9oEFl2iiBABnRoCEDBB6ICu1PCzhWAdcP0DgIGPrOzBedaxfarBKYL-uaRTDCKX-nazKm_DwhFCJj_-Ep2I6Q8BzNOveE8Ewj6snl8JMRQw1WjFD05vLlzy8g_OyYtSO-Mluy2nVAhOyelokDBGXclp5AcWJpsYaSjclsPQzgY9X3y4byAQ-4oKMFjKBzGbCgnjBI57TlKqUthTadqYyWISKWn97IabFmLeyPCvvMcQMg7OY1j4wnhfUT7ugvlV1HIDRzLXDQ4LjvquP4yYo_rvXj-TG0eF1A7kyDysFYcXkpASGlVlKB8R2QOzugFgynTscdis4bE5oGuaFpkG_evHZMLfeftDU3vUormHsH1YB2hjZ49AYkZ-RhW6tDC0JAZzYWizeGhdt6w_qV6Jx_AwOjx-xGE3Kyw7q0ZrlMb2dLOVyZyVptXitX5J2NOo1W6KiRq8kvSwkmt7Ow34kiuao3GURYqgJHe4iwW-a3rJTK4jKLVfv66y-D7buuKSgaY9rNd-i5PcOwXoTWc-8TmY7bCoJHceeabjzCsqyULadCkq6e5UfS8aFsWTYRhFlvh2MGkDfknXI6ODht2F9-K1snmdAuHERCDc2BoUg3KBVFK7IrgUL0IDgZObSYXBbwuCGbWFwgxZBuPFhg3BSh9ASFEfcxQGWRGJfEK-hfPsRHeZH-9PhA_gTSYCmeZWQYvkjK3wkMlFZTI2qL6bqxa6D3vTZ4ZqsGljRvgIPMm2otqYY5QLb40YKfTh0bLyTWp_KVTfk3T5bqbhZ457El5aM9fBS-h6iqq-kyFp_xTeNEEYsCRN6bxq5jsi0zUluJBm_8qKY7djLzjT8RnV8GDBei5Y40iqgJlrExdNJHqxePL2mb367D9FbUwihq0f8prxGgjAH6DRwLJbD9CYdoLNngA5zhHW25eKgKwdzxjpgjsxUOjCnA3M6MGfvwZw4pWocy5mIfeDEJ4R0I1xv3yJ_rXnczFozwaKPD2uteUPeHruVxSZ9Ua242jzWW23S0WombRWXlHS4lmSoemvKm5hOE-PNXVTUPSLZ_tK3bY22q4JayfRJA8n0JFb1SZdMv67d0ZS_kafTE510WmYsXTrdpdNdOv2W90ZPUmlflFDTGKCXUo9zg91pA8HuOB7z6cEHu9ErC3Yc6Mi_YcIMBKa-2CH4ZjpOqzHxWC0m4qsuJAalGxCvHoWTDfsYDz_bLnovR9BahDnDqwQ1yrFFMNKxQbTmOXklZbooWCFHGAMSOHi_NG29tx1Iei33xKfpKpUzZEl2QOr8OW9Ma1MonwZgElVZDZ7uSUHKFhL9qql6ge_azQpzKwUmo71TSAPhZL5vU2JUoIFxmQbSb9hKa2BEZD9mP7EGRuTnsEQPwy1PjKrbwLWE9_t1u3OraHATlcFtXa_q82sGnfuq2Ff-cqDyezn4e8miSaz5Xo6vAoncxE1cQ_OPPJC_yHVWQj4W6SBeDCCaKDPADb-zLI2kUnhlMJ-LKY7jeT8260CkHpua0A231qA98t1gR2-wzti1X33cWc1zlTnXwVU4UalLqeQsZZ2Bpc8c6NLKX43kUJIuRootWmM5omjXeQsSzu6uo35mzKIxosab2c8aSxUsjypLELXn5Ijer3mSq4fmnQPbzf6_2MsHQGQX6OT_79L5_1doLdHKkHtzL1-onj72S0WmkvW8i7Me_HJc8RIO0RxLcqBduNJWHCdzkK_murnXrS1ZmEui3P6f3z6MysiDOWzxqu16UGLYrSMNbzRdnusFUm344O2uQpoKsuUXXn7w7kqCLL0LudlK9wqecljkKQeFsWbQ3-3gxvs8uONag9uHCYtNGF_ZHd_bPTd2PIuN70TsRjw0dpu4xG9G180n72MX6qL4W-sNdmW9wa6vf0IqyFxfr13I2czbwbk69Jx9wuvGCznDiBcnszQVXuvNFaaY_hKGIJUIDlI1Kd4t_T6nADT1EnFOTD65t71oySwsj7miAqJKUstHzKO8IhQ_IFaEnupWhCZ9VsmlIyHVeikbQ4eevI1rSRgR6kXPy-tFIzrtc9PMZskBHkPcmtnsUs-dplvQdHn9sfRedDYMRkzhtB97gJx1WG2CENyhQ3_AReC4C5dmiDFD2w0RDKl49u8GrlAZDKf3Qwi26y7YdsG2RrBddsG2C7ZdsO2C7ZaDrc7ZoCbuLTmpWiCxh-XSg_oVahqF0od9AzVSfFN3UCuSUr9O5USnsCLyzgqkyo4-HdcrrdA--lSaUdIaZD6lTObNNF3bnVdVIS2H4KSS7SSaeNP0iSd5CYV-ByE7HhXVbUiPROmTjYvXuUtZJNUi-oSd-HQUdyeL7ESUPmmLPx0lnnfKORSl3wd2c1PhzFPmtFP2gJR-N9hXTLN3smRPQ1XQbFzbnznqJKvql3cwV6yriXMAmoehtwaQ5KK4rkb2LsiSq7D1NwwlsXubJfkj1WrR_cuxt1IhP6iaWzSXHcwbi5zHNYNwTnVj5d2eO990Fw_y3Z40QvWug7AagrCuUUGiG4KlmKjTPT8-4SDNzqPpog1lZfr9QLVdDJ1Rk9g2fMaGpg6f0WHWgs_4PqvUPYjqyfFmgjjrA22UHKyPtH1ICO0T528WqtlDYzwQ4-nMZ6fmUxETZANWxwS54NVhgjWr8zpMsMMENTFBLvHoQMEOFOxAwQ4UrA8KxklABAryeYgBknyjgwlbgwn3bSHYQg50yIhiadw9rhvDBUxx_n8v7KgJNa4AAA" target="_blank" rel="noopener">View EMD on eventmodeling.ai</a>
+        <button id="toggle-inspector" class="btn btn-ghost" type="button" aria-expanded="true">
+          Hide Event Log
+        </button>
+      </nav>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-panel">
+        <!-- SCR Start Screen (SLC1.1) -->
+        <section id="scr-start" class="card start-card" aria-label="Start Screen">
+          <div class="card-head">
+            <span class="slc-tag">SLC1.1 &middot; SCR Start Screen</span>
+            <h2>New Snake Game</h2>
+          </div>
+          <form id="start-form" class="start-form" novalidate>
+            <label class="field">
+              <span>Player name</span>
+              <input id="input-player" name="playerName" type="text" value="Ada" maxlength="24" autocomplete="off" required>
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>Grid size</span>
+                <select id="input-grid" name="gridSize">
+                  <option value="20x20" selected>20x20 (Classic)</option>
+                  <option value="15x15">15x15 (Compact)</option>
+                  <option value="25x25">25x25 (Arena)</option>
+                  <option value="5x5">5x5 (EMD Example)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Speed</span>
+                <select id="input-speed" name="speed">
+                  <option value="Slow">Slow (200ms)</option>
+                  <option value="Normal" selected>Normal (140ms)</option>
+                  <option value="Fast">Fast (85ms)</option>
+                </select>
+              </label>
+            </div>
+            <p id="start-error" class="err-banner" role="alert" hidden></p>
+            <button id="btn-start" class="btn btn-primary" type="submit">Start Game</button>
+          </form>
+        </section>
+
+        <!-- SCR Game Board + SCR Game Controls + SCR Game Over -->
+        <section id="scr-play" class="play-area" hidden>
+          <div class="hud" aria-label="Game Board Read Model">
+            <div class="hud-item"><span>Player</span><strong id="hud-player">Ada</strong></div>
+            <div class="hud-item"><span>Tick</span><strong id="hud-tick">0</strong></div>
+            <div class="hud-item"><span>Score</span><strong id="hud-score">0</strong></div>
+            <div class="hud-item"><span>Length</span><strong id="hud-length">3</strong></div>
+            <div class="hud-item"><span>Direction</span><strong id="hud-direction">RIGHT</strong></div>
+            <div class="hud-item"><span>Grid</span><strong id="hud-grid">20x20</strong></div>
+            <div class="hud-item"><span>Status</span><strong id="hud-status" class="status-pill">Running</strong></div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="board-canvas" width="480" height="480" aria-label="Snake Game Board"></canvas>
+
+            <!-- Paused banner -->
+            <div id="pause-overlay" class="overlay" hidden>
+              <div class="overlay-card">
+                <span class="slc-tag">SLC4.2 &middot; RMO Game Board</span>
+                <h3>Paused</h3>
+                <p>Press <kbd>Space</kbd> or <kbd>P</kbd> to resume</p>
+                <div class="overlay-actions">
+                  <button id="btn-overlay-resume" class="btn btn-primary" type="button">Resume</button>
+                  <button id="btn-overlay-scrub" class="btn btn-secondary" type="button">Scrub History</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- SCR Game Over (SLC5.1) -->
+            <div id="scr-gameover" class="overlay" hidden>
+              <div class="overlay-card">
+                <span class="slc-tag">SLC5.1 &middot; SCR Game Over</span>
+                <h3>Game Over</h3>
+                <dl class="summary-list">
+                  <div><dt>Player</dt><dd id="over-player">Ada</dd></div>
+                  <div><dt>Final Score</dt><dd id="over-score">0</dd></div>
+                  <div><dt>Cause</dt><dd id="over-reason">Hit Wall</dd></div>
+                  <div><dt>Status</dt><dd id="over-status">Game Over</dd></div>
+                </dl>
+                <div class="overlay-actions">
+                  <button id="btn-over-rewind" class="btn btn-secondary" type="button">Scrub &amp; Branch</button>
+                  <button id="btn-play-again" class="btn btn-primary" type="button">Play Again</button>
+                  <button id="btn-change-setup" class="btn btn-ghost" type="button">Change Setup</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Touch Controls (Mobile / Touch Devices) -->
+          <section id="touch-controls" class="touch-controls" aria-label="Touch Controls">
+            <div class="touch-dpad" aria-label="Touch Direction Pad">
+              <button class="touch-dpad-btn touch-dpad-up" data-dir="UP" type="button" aria-label="Turn Up">&#9650;</button>
+              <button class="touch-dpad-btn touch-dpad-left" data-dir="LEFT" type="button" aria-label="Turn Left">&#9664;</button>
+              <span class="touch-dpad-center" aria-hidden="true"></span>
+              <button class="touch-dpad-btn touch-dpad-right" data-dir="RIGHT" type="button" aria-label="Turn Right">&#9654;</button>
+              <button class="touch-dpad-btn touch-dpad-down" data-dir="DOWN" type="button" aria-label="Turn Down">&#9660;</button>
+            </div>
+            <div class="touch-actions">
+              <button id="touch-btn-pause" class="btn btn-primary touch-action-btn" type="button">Pause</button>
+              <div class="touch-scrub-row">
+                <button id="touch-btn-scrub-back" class="btn btn-secondary touch-scrub-btn" type="button" aria-label="Scrub back">&#9664; Scrub</button>
+                <button id="touch-btn-scrub-fwd" class="btn btn-secondary touch-scrub-btn" type="button" aria-label="Scrub forward">Scrub &#9654;</button>
+              </div>
+              <p class="touch-swipe-hint">Swipe board or tap pad to steer</p>
+            </div>
+          </section>
+
+          <!-- Branching History Scrubber (SLC4.5-4.6: Read-only replay + Branch Game EVT) -->
+          <section id="history-scrubber-bar" class="scrubber-bar" aria-label="History Scrubber">
+            <div class="scrub-head">
+              <div>
+                <span class="slc-tag">SLC4.5 &middot; Branching History Scrubber</span>
+                <span id="scrub-badge" class="scrub-badge">Live</span>
+              </div>
+              <strong id="scrub-readout">Tick 0 / 0</strong>
+            </div>
+            <div class="scrub-controls">
+              <button id="btn-scrub-start" class="scrub-step-btn" type="button" title="Jump to Tick 0" aria-label="Jump to start">|&#9664;</button>
+              <button id="btn-scrub-prev" class="scrub-step-btn" type="button" title="Step back 1 tick" aria-label="Previous tick">&#9664;</button>
+              <input id="history-scrubber" type="range" min="0" max="0" step="1" value="0" aria-label="Scrub game history">
+              <button id="btn-scrub-next" class="scrub-step-btn" type="button" title="Step forward 1 tick" aria-label="Next tick">&#9654;</button>
+              <button id="btn-scrub-end" class="scrub-step-btn" type="button" title="Jump to latest tick" aria-label="Jump to latest">&#9654;|</button>
+            </div>
+            <div class="scrub-actions">
+              <div class="action-buttons">
+                <button id="btn-scrub-resume" class="btn btn-primary" type="button" disabled>Resume from Tick 0</button>
+                <button id="btn-scrub-live" class="btn btn-ghost" type="button" hidden>Back to Live</button>
+              </div>
+              <p id="scrub-hint" class="hint">Drag slider or press <kbd>[</kbd> / <kbd>]</kbd> to scrub ticks; resuming earlier creates a new branch.</p>
+            </div>
+            <div id="scrub-heads-wrap" class="scrub-heads-wrap">
+              <span class="scrub-heads-label">History Heads <span id="scrub-heads-count" class="count-pill">0</span></span>
+              <div id="scrub-heads" class="scrub-heads" role="list" aria-label="History branch heads"></div>
+            </div>
+          </section>
+
+          <!-- SCR Game Controls (SLC2.1-2.3, SLC4.1, SLC4.3) -->
+          <div class="controls-bar">
+            <div class="dpad" aria-label="Direction Controls">
+              <button class="dpad-btn dpad-up" data-dir="UP" type="button" aria-label="Turn Up">&#9650;</button>
+              <button class="dpad-btn dpad-left" data-dir="LEFT" type="button" aria-label="Turn Left">&#9664;</button>
+              <button class="dpad-btn dpad-down" data-dir="DOWN" type="button" aria-label="Turn Down">&#9660;</button>
+              <button class="dpad-btn dpad-right" data-dir="RIGHT" type="button" aria-label="Turn Right">&#9654;</button>
+            </div>
+            <div class="control-meta">
+              <div class="action-buttons">
+                <button id="btn-pause" class="btn btn-secondary" type="button">Pause</button>
+                <button id="btn-new-game" class="btn btn-ghost" type="button">New Setup</button>
+              </div>
+              <p class="hint">Keys: <kbd>Arrow</kbd> / <kbd>WASD</kbd> steer &middot; <kbd>Space</kbd>/<kbd>P</kbd> pause &middot; Touch: swipe board or D-Pad &middot; Controller: <kbd>D-Pad</kbd>/<kbd>Stick</kbd> steer &amp; menus, <kbd>LB</kbd>/<kbd>RB</kbd> scrub, <kbd>A</kbd>/<kbd>Start</kbd> select/resume</p>
+              <p id="control-err" class="err-banner" role="alert" hidden></p>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <aside class="side-panel">
+        <!-- SCR Leaderboard (SLC5.2) -->
+        <section class="card leaderboard-card" aria-label="Leaderboard">
+          <div class="card-head">
+            <span class="slc-tag">SLC5.2 &middot; RMO Leaderboard (Game SVC)</span>
+            <h2>Leaderboard</h2>
+          </div>
+          <table class="score-table">
+            <thead>
+              <tr><th>#</th><th>Player</th><th>Score</th><th>Grid</th></tr>
+            </thead>
+            <tbody id="leaderboard-body">
+              <tr><td colspan="4" class="empty-cell">No completed games yet</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Live Event Stream & Slice Inspector -->
+        <section id="inspector-card" class="card inspector-card" aria-label="Live Event Stream">
+          <div class="card-head row-head">
+            <div>
+              <span class="slc-tag">LBA &middot; Event Streams</span>
+              <h2>Live Event Log</h2>
+            </div>
+            <span id="event-count" class="count-pill">0</span>
+          </div>
+          <ul id="event-log" class="event-log"></ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+(() => {
+  "use strict";
+
+  // --- src/event-store.js ---
+class DomainError extends Error {
+  /**
+   * @param {string} title - EMD ERR card title (e.g., "Reversal Not Allowed")
+   * @param {string} message - Human-readable failure detail
+   * @param {string} slc - Hierarchical EMD slice label (e.g., "2.1")
+   * @param {Record<string, unknown>} [details]
+   */
+  constructor(title, message, slc, details = {}) {
+    super(message);
+    this.name = "DomainError";
+    this.title = title;
+    this.slc = slc;
+    this.details = details;
+  }
+}
+
+/**
+ * Append-only EventStore modeled directly on the EMD LBA swim lane ("Game").
+ */
+class EventStore {
+  /**
+   * @param {{ serviceName: string, storageKey?: string, storage?: Storage | null }} opts
+   */
+  constructor({ serviceName, storageKey = "", storage = null }) {
+    this.serviceName = serviceName;
+    this.storageKey = storageKey;
+    this.storage = storage;
+    this._events = this._loadInitial();
+    this._listeners = new Set();
+    this.version = 0;
+    this._snapshot = null;
+    this._persistTimer = null;
+
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      const handleUnload = () => this.flush();
+      window.addEventListener("pagehide", handleUnload);
+      window.addEventListener("beforeunload", handleUnload);
+    }
+  }
+
+  _loadInitial() {
+    if (!this.storage || !this.storageKey) return [];
+    try {
+      const raw = this.storage.getItem(this.storageKey);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  flush() {
+    if (this._persistTimer != null) {
+      clearTimeout(this._persistTimer);
+      this._persistTimer = null;
+    }
+    if (!this.storage || !this.storageKey) return;
+    try {
+      this.storage.setItem(this.storageKey, JSON.stringify(this._events));
+    } catch (_) {}
+  }
+
+  _persist() {
+    if (!this.storage || !this.storageKey) return;
+    if (typeof window === "undefined") {
+      this.flush();
+      return;
+    }
+    if (this._persistTimer != null) {
+      clearTimeout(this._persistTimer);
+    }
+    this._persistTimer = setTimeout(() => {
+      this._persistTimer = null;
+      this.flush();
+    }, 150);
+  }
+
+  /**
+   * Append an immutable EVT record to this service stream.
+   * @param {string} type
+   * @param {Record<string, unknown>} data
+   * @param {{ slc?: string, command?: string, timestamp?: string }} [meta]
+   */
+  append(type, data, meta = {}) {
+    const evt = {
+      id: `${this.serviceName.toLowerCase()}-${this._events.length + 1}`,
+      service: this.serviceName,
+      type,
+      slc: meta.slc || "",
+      command: meta.command || "",
+      data: { ...data },
+      timestamp: meta.timestamp || new Date().toISOString(),
+    };
+    this._events.push(evt);
+    this.version += 1;
+    this._snapshot = null;
+    this._persist();
+    for (const fn of this._listeners) {
+      fn(evt, this._events);
+    }
+    return evt;
+  }
+
+  getEvents() {
+    if (!this._snapshot) {
+      this._snapshot = this._events.slice();
+    }
+    return this._snapshot;
+  }
+
+  clear() {
+    this._events = [];
+    this.version += 1;
+    this._snapshot = null;
+    this.flush();
+  }
+
+  subscribe(fn) {
+    this._listeners.add(fn);
+    return () => this._listeners.delete(fn);
+  }
+}
+
+  // --- src/slices/wfl1-start-game.js ---
+const SPEED_TICK_MS = {
+  Slow: 200,
+  Normal: 140,
+  Fast: 85,
+};
+const VALID_GRID_SIZES = ["5x5", "15x15", "20x20", "25x25"];
+const DIRECTION_DELTAS = {
+  UP: { dx: 0, dy: -1 },
+  DOWN: { dx: 0, dy: 1 },
+  LEFT: { dx: -1, dy: 0 },
+  RIGHT: { dx: 1, dy: 0 },
+};
+const OPPOSITE_DIRECTION = {
+  UP: "DOWN",
+  DOWN: "UP",
+  LEFT: "RIGHT",
+  RIGHT: "LEFT",
+};
+function parseGridSize(gridSize) {
+  const m = String(gridSize || "").trim().match(/^(\d+)x(\d+)$/i);
+  if (!m) return null;
+  const width = Number(m[1]);
+  const height = Number(m[2]);
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 5 || height < 5) {
+    return null;
+  }
+  return { width, height };
+}
+function formatBody(segments) {
+  return segments.map((s) => `(${s.x},${s.y})`).join(";");
+}
+function formatCoord(x, y) {
+  return `(${x},${y})`;
+}
+
+/**
+ * SLC1.1 (COM Start Game -> EVT Game Started | ERR Invalid Game Config)
+ * Pure 3NF: records only { gameId, playerName, gridSize, speed }.
+ */
+function startGame(
+  gameStore,
+  { gameId, playerName, gridSize = "20x20", speed = "Normal", timestamp }
+) {
+  const cleanName = String(playerName || "").trim();
+  if (!cleanName) {
+    throw new DomainError("Invalid Game Config", "Player name is required", "1.1", {
+      gameId,
+      playerName,
+    });
+  }
+  const dims = parseGridSize(gridSize);
+  if (!dims) {
+    throw new DomainError("Invalid Game Config", `Unsupported grid size '${gridSize}'`, "1.1", {
+      gameId,
+      gridSize,
+    });
+  }
+  if (!SPEED_TICK_MS[speed]) {
+    throw new DomainError("Invalid Game Config", `Unsupported speed '${speed}'`, "1.1", {
+      gameId,
+      speed,
+    });
+  }
+
+  const resolvedId =
+    gameId || `G-${gameStore.getEvents().filter((e) => e.type === "Game Started").length + 1}`;
+
+  return gameStore.append(
+    "Game Started",
+    {
+      gameId: resolvedId,
+      playerName: cleanName,
+      gridSize: `${dims.width}x${dims.height}`,
+      speed,
+    },
+    { slc: "1.1", command: "Start Game", timestamp }
+  );
+}
+
+const MAX_RUNNER_CACHE_ENTRIES = 64;
+const CHECKPOINT_STRIDE = 64;
+const indexCache = new WeakMap();
+const runnerCache = new Map();
+
+function createInitialSimState(dims) {
+  const width = dims.width;
+  const height = dims.height;
+  const capacity = width * height;
+  const xs = new Int16Array(capacity);
+  const ys = new Int16Array(capacity);
+  const occupied = new Uint8Array(capacity);
+  const startX = Math.floor(width / 2);
+  const startY = Math.floor(height / 2);
+
+  xs[0] = startX;
+  ys[0] = startY;
+  occupied[startY * width + startX] = 1;
+  xs[1] = startX - 1;
+  ys[1] = startY;
+  occupied[startY * width + (startX - 1)] = 1;
+  xs[2] = startX - 2;
+  ys[2] = startY;
+  occupied[startY * width + (startX - 2)] = 1;
+
+  return {
+    width,
+    height,
+    capacity,
+    xs,
+    ys,
+    occupied,
+    headIdx: 0,
+    length: 3,
+    activeDir: "RIGHT",
+    committedDirection: "RIGHT",
+    eatenCount: 0,
+    eatTicks: [],
+    tick: 0,
+    status: null,
+    derivedReason: "",
+    firstMissingFoodTick: null,
+  };
+}
+
+function cloneSimState(s) {
+  return {
+    width: s.width,
+    height: s.height,
+    capacity: s.capacity,
+    xs: new Int16Array(s.xs),
+    ys: new Int16Array(s.ys),
+    occupied: new Uint8Array(s.occupied),
+    headIdx: s.headIdx,
+    length: s.length,
+    activeDir: s.activeDir,
+    committedDirection: s.committedDirection,
+    eatenCount: s.eatenCount,
+    eatTicks: s.eatTicks.slice(),
+    tick: s.tick,
+    status: s.status,
+    derivedReason: s.derivedReason,
+    firstMissingFoodTick: s.firstMissingFoodTick,
+  };
+}
+
+function extractSegments(state) {
+  const out = new Array(state.length);
+  const cap = state.capacity;
+  for (let i = 0; i < state.length; i += 1) {
+    const slot = (state.headIdx + i) % cap;
+    out[i] = { x: state.xs[slot], y: state.ys[slot] };
+  }
+  return out;
+}
+
+function advanceSimState(state, turnsByTick, foodSpawns, targetTick, checkpoints = null) {
+  const cap = state.capacity;
+  const width = state.width;
+  const height = state.height;
+
+  while (state.tick < targetTick && state.status !== "Game Over") {
+    const t = state.tick;
+    if (turnsByTick.has(t)) {
+      state.activeDir = turnsByTick.get(t);
+    }
+    state.committedDirection = state.activeDir;
+    const delta = DIRECTION_DELTAS[state.activeDir];
+    const nextX = state.xs[state.headIdx] + delta.dx;
+    const nextY = state.ys[state.headIdx] + delta.dy;
+
+    if (nextX < 0 || nextX >= width || nextY < 0 || nextY >= height) {
+      state.status = "Game Over";
+      state.derivedReason = "Hit Wall";
+      state.tick = t + 1;
+      break;
+    }
+
+    const activeFood = foodSpawns[state.eatenCount] || null;
+    if (!activeFood && state.firstMissingFoodTick === null) {
+      state.firstMissingFoodTick = t;
+    }
+    const didEat = Boolean(activeFood && nextX === activeFood.x && nextY === activeFood.y);
+    const tailSlot = (state.headIdx + state.length - 1) % cap;
+    const tailX = state.xs[tailSlot];
+    const tailY = state.ys[tailSlot];
+    const nextCellIdx = nextY * width + nextX;
+
+    if (state.occupied[nextCellIdx] === 1 && (didEat || nextX !== tailX || nextY !== tailY)) {
+      state.status = "Game Over";
+      state.derivedReason = "Hit Self";
+      state.tick = t + 1;
+      break;
+    }
+
+    if (!didEat) {
+      state.occupied[tailY * width + tailX] = 0;
+    }
+
+    const newHead = state.headIdx === 0 ? cap - 1 : state.headIdx - 1;
+    state.xs[newHead] = nextX;
+    state.ys[newHead] = nextY;
+    state.occupied[nextCellIdx] = 1;
+    state.headIdx = newHead;
+
+    if (didEat) {
+      state.length += 1;
+      state.eatenCount += 1;
+      state.eatTicks.push(t + 1);
+      if (state.length >= cap) {
+        state.status = "Game Over";
+        state.derivedReason = "Board Cleared";
+        state.tick = t + 1;
+        break;
+      }
+    }
+
+    state.tick = t + 1;
+    if (
+      checkpoints &&
+      state.tick % CHECKPOINT_STRIDE === 0 &&
+      (!checkpoints.length || checkpoints[checkpoints.length - 1].tick < state.tick)
+    ) {
+      checkpoints.push({ tick: state.tick, state: cloneSimState(state) });
+    }
+  }
+  return state;
+}
+
+function simulateSteps(dims, turnsByTick, foodSpawns, targetTick) {
+  return advanceSimState(createInitialSimState(dims), turnsByTick, foodSpawns, targetTick);
+}
+function formatHeadDateTime(isoTimestamp, includeMs = false) {
+  const d = new Date(isoTimestamp || 0);
+  if (!Number.isFinite(d.getTime())) {
+    return String(isoTimestamp || "Unknown");
+  }
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const datePart = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const timePart = `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  if (!includeMs) return `${datePart} ${timePart}`;
+  return `${datePart} ${timePart}.${String(d.getMilliseconds()).padStart(3, "0")}`;
+}
+
+function buildGameIndex(gameEvents) {
+  const byGameId = new Map();
+  const genesisByGameId = new Map();
+  const genesisOrder = [];
+
+  for (const evt of gameEvents) {
+    const gid = evt && evt.data && evt.data.gameId;
+    if (!gid) continue;
+    if (!byGameId.has(gid)) byGameId.set(gid, []);
+    byGameId.get(gid).push(evt);
+    if ((evt.type === "Game Started" || evt.type === "Game Branched") && !genesisByGameId.has(gid)) {
+      genesisByGameId.set(gid, evt);
+      genesisOrder.push(gid);
+    }
+  }
+
+  return { byGameId, genesisByGameId, genesisOrder };
+}
+
+function resolveAncestryChain(targetGid, genesisByGameId) {
+  const chain = [];
+  const visited = new Set();
+  let curId = targetGid;
+
+  while (curId && !visited.has(curId)) {
+    visited.add(curId);
+    const genesisEvt = genesisByGameId.get(curId);
+    if (!genesisEvt) break;
+    chain.push({ gameId: curId, genesisEvt });
+    if (genesisEvt.type === "Game Started") {
+      curId = null;
+      break;
+    }
+    curId = genesisEvt.data ? genesisEvt.data.parentGameId : null;
+  }
+
+  chain.reverse();
+  if (!chain.length || chain[0].genesisEvt.type !== "Game Started") {
+    return null;
+  }
+  return chain;
+}
+
+function getIndexedEvents(gameEvents, bypassCache = false) {
+  if (!bypassCache) {
+    const len = gameEvents.length;
+    const lastEvt = len > 0 ? gameEvents[len - 1] : null;
+    const cached = indexCache.get(gameEvents);
+    if (cached && cached.len === len && cached.lastEvt === lastEvt) {
+      return cached;
+    }
+    const index = buildGameIndex(gameEvents);
+    const entry = {
+      len,
+      lastEvt,
+      index,
+      resolvedTimelines: new Map(),
+    };
+    indexCache.set(gameEvents, entry);
+    return entry;
+  }
+  return {
+    len: gameEvents.length,
+    lastEvt: null,
+    index: buildGameIndex(gameEvents),
+    resolvedTimelines: new Map(),
+  };
+}
+
+function resolveTimeline(indexed, gid, bypassCache = false) {
+  if (!bypassCache && indexed.resolvedTimelines.has(gid)) {
+    return indexed.resolvedTimelines.get(gid);
+  }
+  const { byGameId, genesisByGameId } = indexed.index;
+  const chain = resolveAncestryChain(gid, genesisByGameId);
+  if (!chain) return null;
+
+  const rootEvt = chain[0].genesisEvt;
+  const leafEvt = chain[chain.length - 1].genesisEvt;
+  const dims = parseGridSize(rootEvt.data.gridSize) || { width: 20, height: 20 };
+  const tickMs = SPEED_TICK_MS[rootEvt.data.speed] || 140;
+  const startedAtMs = Date.parse(rootEvt.timestamp) || 0;
+
+  const turnsByTick = new Map();
+  let foodSpawns = [];
+  let maxEventTick = 0;
+  let pausedTick = null;
+  let activeBaseTick = 0;
+  let activeSinceMs = startedAtMs;
+
+  for (let i = 0; i < chain.length; i += 1) {
+    const seg = chain[i];
+    if (i > 0) {
+      const forkTick = Math.max(0, Number(seg.genesisEvt.data.branchTick) || 0);
+      const snap = simulateSteps(dims, turnsByTick, foodSpawns, forkTick);
+      for (const k of [...turnsByTick.keys()]) {
+        if (k >= forkTick) turnsByTick.delete(k);
+      }
+      foodSpawns = foodSpawns.slice(0, snap.eatenCount + 1);
+      pausedTick = null;
+      activeBaseTick = forkTick;
+      maxEventTick = forkTick;
+      const branchedMs = Date.parse(seg.genesisEvt.timestamp);
+      if (Number.isFinite(branchedMs)) {
+        activeSinceMs = branchedMs;
+      }
+    }
+
+    const segEvents = byGameId.get(seg.gameId) || [];
+    for (const evt of segEvents) {
+      const t = evt.data && evt.data.tick != null ? Number(evt.data.tick) : null;
+      if (evt.type === "Food Spawned") {
+        foodSpawns.push({ x: Number(evt.data.foodX), y: Number(evt.data.foodY) });
+      } else if (evt.type === "Direction Changed" && t != null) {
+        if (t > maxEventTick) maxEventTick = t;
+        turnsByTick.set(t, evt.data.direction);
+      } else if (evt.type === "Game Paused" && t != null) {
+        if (t > maxEventTick) maxEventTick = t;
+        pausedTick = t;
+        activeBaseTick = t;
+      } else if (evt.type === "Game Resumed") {
+        pausedTick = null;
+        const resumedMs = Date.parse(evt.timestamp);
+        if (Number.isFinite(resumedMs)) {
+          activeSinceMs = resumedMs;
+        }
+      }
+    }
+  }
+
+  const sig = `${chain[0].gameId}|${gid}|${dims.width}x${dims.height}|${rootEvt.data.speed}|${startedAtMs}|${activeBaseTick}|${activeSinceMs}|${pausedTick ?? ""}|${chain.length}`;
+  const timeline = {
+    gid,
+    sig,
+    chain,
+    rootEvt,
+    leafEvt,
+    dims,
+    tickMs,
+    turnsByTick,
+    foodSpawns,
+    maxEventTick,
+    pausedTick,
+    activeBaseTick,
+    activeSinceMs,
+  };
+  if (!bypassCache) {
+    indexed.resolvedTimelines.set(gid, timeline);
+  }
+  return timeline;
+}
+
+function getRunnerStateAtTick(timeline, targetTick, bypassCache = false) {
+  if (bypassCache) {
+    return simulateSteps(timeline.dims, timeline.turnsByTick, timeline.foodSpawns, targetTick);
+  }
+
+  let runner = runnerCache.get(timeline.gid);
+  if (!runner || runner.sig !== timeline.sig) {
+    runner = {
+      sig: timeline.sig,
+      turnsByTick: new Map(timeline.turnsByTick),
+      foodSpawns: timeline.foodSpawns.slice(),
+      checkpoints: [],
+      headState: createInitialSimState(timeline.dims),
+      scrubState: null,
+    };
+  } else {
+    let validUpToTick = Infinity;
+    for (const [k, v] of runner.turnsByTick) {
+      if (timeline.turnsByTick.get(k) !== v && k < validUpToTick) {
+        validUpToTick = k;
+      }
+    }
+    for (const [k, v] of timeline.turnsByTick) {
+      if (runner.turnsByTick.get(k) !== v && k < validUpToTick) {
+        validUpToTick = k;
+      }
+    }
+
+    const prevFood = runner.foodSpawns;
+    const nextFood = timeline.foodSpawns;
+    if (nextFood.length < prevFood.length) {
+      validUpToTick = 0;
+    } else {
+      for (let i = 0; i < prevFood.length; i += 1) {
+        if (prevFood[i].x !== nextFood[i].x || prevFood[i].y !== nextFood[i].y) {
+          validUpToTick = 0;
+          break;
+        }
+      }
+      if (nextFood.length > prevFood.length && runner.headState.firstMissingFoodTick != null) {
+        validUpToTick = Math.min(validUpToTick, runner.headState.firstMissingFoodTick);
+      }
+    }
+
+    runner.turnsByTick = new Map(timeline.turnsByTick);
+    runner.foodSpawns = timeline.foodSpawns.slice();
+
+    if (validUpToTick < runner.headState.tick) {
+      let restoreIdx = -1;
+      for (let i = runner.checkpoints.length - 1; i >= 0; i -= 1) {
+        if (runner.checkpoints[i].tick <= validUpToTick) {
+          restoreIdx = i;
+          break;
+        }
+      }
+      if (restoreIdx >= 0) {
+        runner.headState = cloneSimState(runner.checkpoints[restoreIdx].state);
+        runner.checkpoints.length = restoreIdx + 1;
+      } else {
+        runner.headState = createInitialSimState(timeline.dims);
+        runner.checkpoints.length = 0;
+      }
+      runner.scrubState = null;
+    }
+  }
+
+  runnerCache.delete(timeline.gid);
+  runnerCache.set(timeline.gid, runner);
+  if (runnerCache.size > MAX_RUNNER_CACHE_ENTRIES) {
+    runnerCache.delete(runnerCache.keys().next().value);
+  }
+
+  if (targetTick >= runner.headState.tick || runner.headState.status === "Game Over") {
+    if (targetTick >= runner.headState.tick) {
+      advanceSimState(
+        runner.headState,
+        runner.turnsByTick,
+        runner.foodSpawns,
+        targetTick,
+        runner.checkpoints
+      );
+    }
+    if (targetTick >= runner.headState.tick || runner.headState.tick <= targetTick) {
+      return cloneSimState(runner.headState);
+    }
+  }
+
+  // Scrubbing backward (< headState.tick)
+  if (
+    runner.scrubState &&
+    runner.scrubState.tick <= targetTick &&
+    targetTick - runner.scrubState.tick < CHECKPOINT_STRIDE
+  ) {
+    advanceSimState(runner.scrubState, runner.turnsByTick, runner.foodSpawns, targetTick, null);
+    return cloneSimState(runner.scrubState);
+  }
+
+  let baseCp = null;
+  for (let i = runner.checkpoints.length - 1; i >= 0; i -= 1) {
+    if (runner.checkpoints[i].tick <= targetTick) {
+      baseCp = runner.checkpoints[i];
+      break;
+    }
+  }
+  const scrub = baseCp ? cloneSimState(baseCp.state) : createInitialSimState(timeline.dims);
+  advanceSimState(scrub, runner.turnsByTick, runner.foodSpawns, targetTick, null);
+  runner.scrubState = cloneSimState(scrub);
+  return scrub;
+}
+
+/**
+ * SLC1.5 / SLC2.4 / SLC3.4 / SLC4.2 / SLC4.4 / SLC4.6 / SLC5.1 (RMO Game Board)
+ * Pure deterministic projection over the 6 core decision EVTs:
+ * Game Started, Food Spawned, Direction Changed, Game Paused, Game Resumed, Game Branched.
+ * Inevitable outcomes (eating food, growth, score, wall/self/board-cleared Game Over)
+ * are derived purely here without storing redundant events.
+ */
+function projectGameBoard(gameEvents, targetGameId = null, opts = {}) {
+  const normalizedOpts = typeof opts === "number" ? { atTick: opts } : opts || {};
+  const atTick = normalizedOpts.atTick != null ? Number(normalizedOpts.atTick) : null;
+  const nowMs = normalizedOpts.nowMs != null ? Number(normalizedOpts.nowMs) : null;
+  const bypassCache = Boolean(normalizedOpts.bypassCache);
+
+  const indexed = getIndexedEvents(gameEvents, bypassCache);
+  const { genesisOrder } = indexed.index;
+  const gid = targetGameId || (genesisOrder.length ? genesisOrder[genesisOrder.length - 1] : null);
+  if (!gid) return null;
+
+  const timeline = resolveTimeline(indexed, gid, bypassCache);
+  if (!timeline) return null;
+
+  const {
+    chain,
+    rootEvt,
+    leafEvt,
+    dims,
+    tickMs,
+    turnsByTick,
+    foodSpawns,
+    maxEventTick,
+    pausedTick,
+    activeBaseTick,
+    activeSinceMs,
+  } = timeline;
+
+  let status;
+  let targetTick;
+  if (atTick != null) {
+    const clampedAt = Math.max(0, atTick);
+    const isPausedAtTarget = pausedTick != null && pausedTick <= clampedAt;
+    targetTick = pausedTick != null ? Math.min(clampedAt, pausedTick) : clampedAt;
+    status = isPausedAtTarget ? "Paused" : "Running";
+  } else if (pausedTick != null) {
+    targetTick = pausedTick;
+    status = "Paused";
+  } else if (nowMs != null) {
+    targetTick = activeBaseTick + Math.max(0, Math.floor((nowMs - activeSinceMs) / tickMs));
+    status = "Running";
+  } else {
+    targetTick = maxEventTick;
+    status = "Running";
+  }
+
+  const sim = getRunnerStateAtTick(timeline, targetTick, bypassCache);
+  if (sim.status === "Game Over") {
+    status = "Game Over";
+  }
+
+  const finalTick = sim.tick;
+  const direction =
+    status === "Game Over"
+      ? sim.committedDirection
+      : turnsByTick.has(finalTick)
+        ? turnsByTick.get(finalTick)
+        : sim.committedDirection;
+
+  const activeFood = status === "Game Over" ? null : foodSpawns[sim.eatenCount] || null;
+  const length = 3 + sim.eatenCount;
+  const score = sim.eatenCount * 10;
+
+  const board = {
+    gameId: gid,
+    rootGameId: chain[0].gameId,
+    parentGameId: leafEvt.type === "Game Branched" ? leafEvt.data.parentGameId : null,
+    branchTick: leafEvt.type === "Game Branched" ? Number(leafEvt.data.branchTick) : null,
+    playerName: rootEvt.data.playerName,
+    gridSize: rootEvt.data.gridSize,
+    width: dims.width,
+    height: dims.height,
+    speed: rootEvt.data.speed,
+    tickMs,
+    tick: finalTick,
+    activeBaseTick,
+    activeSinceMs,
+    direction,
+    committedDirection: sim.committedDirection,
+    headX: sim.xs[sim.headIdx],
+    headY: sim.ys[sim.headIdx],
+    length,
+    foodX: activeFood ? activeFood.x : null,
+    foodY: activeFood ? activeFood.y : null,
+    food: activeFood ? formatCoord(activeFood.x, activeFood.y) : "",
+    foodSpawnCount: foodSpawns.length,
+    eatenCount: sim.eatenCount,
+    score,
+    status,
+    reason: status === "Game Over" ? sim.derivedReason : "",
+  };
+
+  let cachedSegments = null;
+  let cachedBody = null;
+  Object.defineProperty(board, "bodySegments", {
+    enumerable: true,
+    get() {
+      if (!cachedSegments) cachedSegments = extractSegments(sim);
+      return cachedSegments;
+    },
+  });
+  Object.defineProperty(board, "body", {
+    enumerable: true,
+    get() {
+      if (cachedBody === null) cachedBody = formatBody(board.bodySegments);
+      return cachedBody;
+    },
+  });
+
+  return board;
+}
+
+/**
+ * SLC4.6 (RMO History Heads)
+ * Returns all branch heads sharing the root history of targetGameId,
+ * each named strictly by local date & time (with milliseconds only on second-level ties).
+ */
+function projectHistoryHeads(gameEvents, targetGameId = null, { nowMs = null } = {}) {
+  const indexed = getIndexedEvents(gameEvents, false);
+  const { byGameId, genesisByGameId, genesisOrder } = indexed.index;
+  const resolvedTarget =
+    targetGameId || (genesisOrder.length ? genesisOrder[genesisOrder.length - 1] : null);
+  if (!resolvedTarget) return { rootGameId: null, heads: [] };
+
+  const targetChain = resolveAncestryChain(resolvedTarget, genesisByGameId);
+  if (!targetChain) return { rootGameId: null, heads: [] };
+  const rootGameId = targetChain[0].gameId;
+
+  const rawHeads = [];
+  const secCounts = new Map();
+
+  for (const gid of genesisOrder) {
+    const chain = resolveAncestryChain(gid, genesisByGameId);
+    if (!chain || chain[0].gameId !== rootGameId) continue;
+    const board = projectGameBoard(gameEvents, gid, { nowMs });
+    if (!board) continue;
+    const genesis = chain[chain.length - 1].genesisEvt;
+    const evts = byGameId.get(gid) || [];
+    const lastEvt = evts.length ? evts[evts.length - 1] : genesis;
+    const headAt = lastEvt.timestamp || genesis.timestamp;
+    const baseName = formatHeadDateTime(headAt, false);
+    secCounts.set(baseName, (secCounts.get(baseName) || 0) + 1);
+    rawHeads.push({
+      gameId: gid,
+      createdAt: genesis.timestamp,
+      headAt,
+      baseName,
+      parentGameId: board.parentGameId,
+      branchTick: board.branchTick,
+      tick: board.tick,
+      score: board.score,
+      status: board.status,
+      isActive: gid === resolvedTarget,
+    });
+  }
+
+  const heads = rawHeads.map(({ baseName, ...rest }) => ({
+    ...rest,
+    name: secCounts.get(baseName) > 1 ? formatHeadDateTime(rest.headAt, true) : baseName,
+  }));
+
+  return { rootGameId, heads };
+}
+
+/**
+ * Projects the surviving events along targetGameId's active timeline (from root Game Started
+ * through any parent Game Branched cuts down to targetGameId), resolving the exact tick for
+ * every core EVT including derived ticks on 3NF Food Spawned and Game Resumed events.
+ */
+function projectTimelineEvents(gameEvents, targetGameId = null, opts = {}) {
+  const bypassCache = Boolean(opts && opts.bypassCache);
+  const indexed = getIndexedEvents(gameEvents, bypassCache);
+  const { byGameId, genesisOrder } = indexed.index;
+  const gid = targetGameId || (genesisOrder.length ? genesisOrder[genesisOrder.length - 1] : null);
+  if (!gid) return { events: [], byId: new Map() };
+
+  const timeline = resolveTimeline(indexed, gid, bypassCache);
+  const board = projectGameBoard(gameEvents, gid, opts);
+  if (!timeline || !board) return { events: [], byId: new Map() };
+
+  const sim = getRunnerStateAtTick(timeline, board.tick, bypassCache);
+  const { chain, dims } = timeline;
+
+  const activeTurns = new Map();
+  let activeFoods = [];
+  let surviving = [];
+
+  for (let i = 0; i < chain.length; i += 1) {
+    const seg = chain[i];
+    const isInherited = i < chain.length - 1;
+    const childBranchTick = isInherited
+      ? Math.max(0, Number(chain[i + 1].genesisEvt.data.branchTick) || 0)
+      : Infinity;
+    const segMinTick =
+      i === 0 ? 0 : Math.max(0, Number(seg.genesisEvt.data.branchTick) || 0);
+    let lastPauseTick = null;
+
+    const segEvents = byGameId.get(seg.gameId) || [];
+    for (const evt of segEvents) {
+      const t = evt.data && evt.data.tick != null ? Number(evt.data.tick) : null;
+      if (evt.type === "Game Started") {
+        surviving.push({ evt, kind: "start", tick: 0, isInherited });
+      } else if (evt.type === "Game Branched") {
+        surviving.push({
+          evt,
+          kind: "branch",
+          tick: Math.max(0, Number(evt.data.branchTick) || 0),
+          isInherited,
+        });
+      } else if (evt.type === "Food Spawned") {
+        const spawnIdx = activeFoods.length;
+        activeFoods.push({ x: Number(evt.data.foodX), y: Number(evt.data.foodY) });
+        const eatTick = spawnIdx === 0 ? 0 : sim.eatTicks[spawnIdx - 1];
+        const derivedTick = eatTick != null ? eatTick : board.tick;
+        surviving.push({
+          evt,
+          kind: "food",
+          spawnIdx,
+          tick: derivedTick,
+          isInherited,
+        });
+      } else if (evt.type === "Direction Changed" && t != null) {
+        if (!isInherited || t < childBranchTick) {
+          activeTurns.set(t, evt.data.direction);
+          surviving.push({ evt, kind: "turn", tick: t, isInherited });
+        }
+      } else if (!isInherited && evt.type === "Game Paused" && t != null) {
+        lastPauseTick = t;
+        surviving.push({ evt, kind: "pause", tick: t, isInherited: false });
+      } else if (!isInherited && evt.type === "Game Resumed") {
+        surviving.push({
+          evt,
+          kind: "resume",
+          tick: lastPauseTick != null ? lastPauseTick : segMinTick,
+          isInherited: false,
+        });
+      }
+    }
+
+    if (isInherited) {
+      const snap = simulateSteps(dims, activeTurns, activeFoods, childBranchTick);
+      const keepFoodCount = snap.eatenCount + 1;
+      for (const k of [...activeTurns.keys()]) {
+        if (k >= childBranchTick) activeTurns.delete(k);
+      }
+      activeFoods = activeFoods.slice(0, keepFoodCount);
+      let seenFoods = 0;
+      surviving = surviving.filter((entry) => {
+        if (entry.kind === "food") {
+          const keep = seenFoods < keepFoodCount;
+          seenFoods += 1;
+          return keep;
+        }
+        return true;
+      });
+    }
+  }
+
+  const events = surviving.map(({ evt, tick, isInherited }) => ({
+    evt,
+    tick,
+    isInherited,
+  }));
+  const byId = new Map();
+  events.forEach((entry, order) => {
+    if (entry.evt && entry.evt.id) {
+      byId.set(entry.evt.id, {
+        tick: entry.tick,
+        order,
+        isInherited: entry.isInherited,
+      });
+    }
+  });
+
+  return { events, byId };
+}
+
+/**
+ * SLC1.2 & SLC1.4 & SLC3.1 & SLC3.3 (RMO Food Spawn TODO)
+ * Single-SVC projection deriving whether the current apple was inevitably reached.
+ */
+function projectFoodSpawnTodo(gameEvents, targetGameId = null, opts = {}) {
+  const indexed = getIndexedEvents(gameEvents, Boolean(opts && opts.bypassCache));
+  const { genesisOrder } = indexed.index;
+  const gameIds = targetGameId
+    ? genesisOrder.includes(targetGameId)
+      ? [targetGameId]
+      : []
+    : genesisOrder;
+
+  const items = [];
+  for (const gid of gameIds) {
+    const board = projectGameBoard(gameEvents, gid, opts);
+    if (!board) continue;
+    let status = "Spawned";
+    if (board.status === "Game Over") {
+      status = "Ended";
+    } else if (board.foodSpawnCount <= board.eatenCount) {
+      status = "Needs Food";
+    }
+    items.push({
+      gameId: gid,
+      gridSize: board.gridSize,
+      width: board.width,
+      height: board.height,
+      occupiedCells: board.bodySegments,
+      tick: board.tick,
+      status,
+    });
+  }
+
+  if (targetGameId) return items[0] || null;
+  return items.filter((item) => item.status === "Needs Food");
+}
+
+/**
+ * SLC1.2-1.3 & SLC3.1-3.2 (PRO Food Spawner -> COM Spawn Food -> EVT Food Spawned)
+ * Pure 3NF external RNG fact: emits only { gameId, foodX, foodY }.
+ */
+function runFoodSpawner(
+  gameStore,
+  { gameId = null, atTick = null, nowMs = null, rng = Math.random, slc = "1.3" } = {}
+) {
+  const events = gameStore.getEvents();
+  const opts = { atTick, nowMs };
+  const todos = gameId
+    ? [projectFoodSpawnTodo(events, gameId, opts)].filter((t) => t && t.status === "Needs Food")
+    : projectFoodSpawnTodo(events, null, opts);
+
+  const emitted = [];
+  for (const todo of todos) {
+    const occupied = new Set(todo.occupiedCells.map((s) => `${s.x},${s.y}`));
+    const freeCells = [];
+    for (let y = 0; y < todo.height; y += 1) {
+      for (let x = 0; x < todo.width; x += 1) {
+        if (!occupied.has(`${x},${y}`)) {
+          freeCells.push({ x, y });
+        }
+      }
+    }
+    if (freeCells.length === 0) continue;
+    const idx = Math.min(freeCells.length - 1, Math.floor(rng() * freeCells.length));
+    const chosen = freeCells[idx];
+    emitted.push(
+      gameStore.append(
+        "Food Spawned",
+        {
+          gameId: todo.gameId,
+          foodX: chosen.x,
+          foodY: chosen.y,
+        },
+        { slc, command: "Spawn Food" }
+      )
+    );
+  }
+  return emitted;
+}
+
+  // --- src/slices/wfl2-steer-snake.js ---
+/**
+ * SLC2.1-2.3 (COM Change Direction -> EVT Direction Changed | ERR Reversal Not Allowed)
+ * Pure 3NF: records only { gameId, tick, direction }.
+ */
+function changeDirection(gameStore, { gameId, tick = null, nowMs = null, direction }) {
+  const dir = String(direction || "").toUpperCase();
+  if (!DIRECTION_DELTAS[dir]) {
+    throw new DomainError("Invalid Direction", `Unknown direction '${direction}'`, "2.1", {
+      gameId,
+      requestedDirection: direction,
+    });
+  }
+
+  const board = projectGameBoard(gameStore.getEvents(), gameId, { atTick: tick, nowMs });
+  if (!board || board.status !== "Running") {
+    throw new DomainError(
+      "Game Not Running",
+      "Direction can only be changed while the game is running",
+      "2.1",
+      { gameId, requestedDirection: dir }
+    );
+  }
+
+  const activeAxisDir = board.committedDirection;
+  if (OPPOSITE_DIRECTION[activeAxisDir] === dir) {
+    throw new DomainError(
+      "Reversal Not Allowed",
+      `Cannot reverse 180 degrees from ${activeAxisDir} to ${dir}`,
+      "2.1",
+      { gameId, tick: board.tick, requestedDirection: dir, currentDirection: activeAxisDir }
+    );
+  }
+
+  if (board.direction === dir) {
+    return null;
+  }
+
+  return gameStore.append(
+    "Direction Changed",
+    {
+      gameId: board.gameId,
+      tick: board.tick,
+      direction: dir,
+    },
+    { slc: "2.3", command: "Change Direction" }
+  );
+}
+
+  // --- src/slices/wfl3-move-and-eat.js ---
+/**
+ * SLC3.1-3.2 (PRO Food Spawner -> COM Spawn Food -> EVT Food Spawned)
+ * No Food Eaten or Snake Moved events exist: RMO Food Spawn TODO derives inevitable
+ * apple consumption from the current tick and triggers Food Spawner only when needed.
+ */
+function syncFoodOnTick(gameStore, { gameId = null, atTick = null, nowMs = null, rng = Math.random } = {}) {
+  return runFoodSpawner(gameStore, { gameId, atTick, nowMs, rng, slc: "3.2" });
+}
+
+  // --- src/slices/wfl4-pause-resume.js ---
+/**
+ * SLC4.1 (COM Pause Game -> EVT Game Paused | ERR Game Not Running)
+ * Pure 3NF: records only { gameId, tick }.
+ */
+function pauseGame(gameStore, { gameId, tick = null, nowMs = null }) {
+  const board = projectGameBoard(gameStore.getEvents(), gameId, { atTick: tick, nowMs });
+  if (!board || board.status !== "Running") {
+    throw new DomainError(
+      "Game Not Running",
+      board && board.status === "Game Over"
+        ? "Cannot pause after Game Over"
+        : "Cannot pause when game is not running",
+      "4.1",
+      { gameId }
+    );
+  }
+  return gameStore.append(
+    "Game Paused",
+    { gameId: board.gameId, tick: board.tick },
+    { slc: "4.1", command: "Pause Game" }
+  );
+}
+
+/**
+ * SLC4.3 (COM Resume Game -> EVT Game Resumed | ERR Game Not Running)
+ * Pure 3NF: records only { gameId } — resuming implies tick matches the preceding Game Paused tick.
+ */
+function resumeGame(gameStore, { gameId, timestamp } = {}) {
+  const board = projectGameBoard(gameStore.getEvents(), gameId);
+  if (!board || board.status !== "Paused") {
+    throw new DomainError(
+      "Game Not Running",
+      "Cannot resume when game is not paused",
+      "4.3",
+      { gameId }
+    );
+  }
+  return gameStore.append(
+    "Game Resumed",
+    { gameId: board.gameId },
+    { slc: "4.3", command: "Resume Game", timestamp }
+  );
+}
+
+/**
+ * SLC4.5 (COM Branch Game -> EVT Game Branched | ERR Invalid Branch Tick)
+ * Pure 3NF: records only { gameId, parentGameId, branchTick } — creates a new timeline branch
+ * when starting/resuming from an earlier tick while keeping the parent history intact.
+ */
+function branchGame(
+  gameStore,
+  { gameId = null, parentGameId, branchTick, nowMs = null, timestamp } = {}
+) {
+  if (!Number.isInteger(branchTick) || branchTick < 0) {
+    throw new DomainError(
+      "Invalid Branch Tick",
+      "Branch tick must be a non-negative integer",
+      "4.5",
+      { parentGameId, branchTick }
+    );
+  }
+  const events = gameStore.getEvents();
+  const parentBoard = projectGameBoard(events, parentGameId, { nowMs });
+  if (!parentBoard || branchTick > parentBoard.tick) {
+    throw new DomainError(
+      "Invalid Branch Tick",
+      parentBoard
+        ? `Cannot branch at tick ${branchTick} beyond current tick ${parentBoard.tick}`
+        : `Unknown game '${parentGameId}'`,
+      "4.5",
+      { parentGameId, branchTick }
+    );
+  }
+  const targetBoard = projectGameBoard(events, parentGameId, { atTick: branchTick });
+  if (!targetBoard || targetBoard.status === "Game Over") {
+    throw new DomainError(
+      "Invalid Branch Tick",
+      "Cannot branch at a Game Over tick — scrub earlier first",
+      "4.5",
+      { parentGameId, branchTick }
+    );
+  }
+  const resolvedId =
+    gameId || `G-B-${events.filter((e) => e.type === "Game Branched").length + 1}`;
+  return gameStore.append(
+    "Game Branched",
+    {
+      gameId: resolvedId,
+      parentGameId: parentBoard.gameId,
+      branchTick,
+    },
+    { slc: "4.5", command: "Branch Game", timestamp }
+  );
+}
+
+  // --- src/slices/wfl5-end-and-score.js ---
+/**
+ * SLC5.2 (RMO Leaderboard -> SCR Leaderboard)
+ * Single-SVC projection directly over the 5 core Game decision EVTs:
+ * - Evaluates every started game deterministically via projectGameBoard
+ * - Promotes games whose derived status is "Game Over" into the leaderboard
+ * - Sorts descending by derived score, then most recently started
+ */
+function projectLeaderboard(gameEvents, { nowMs = Date.now(), atTickMap = null, limit = 10 } = {}) {
+  const startedGames = [];
+  const seen = new Set();
+
+  gameEvents.forEach((evt, idx) => {
+    const gid = evt && evt.data && evt.data.gameId;
+    if (!gid || seen.has(gid) || (evt.type !== "Game Started" && evt.type !== "Game Branched")) return;
+    seen.add(gid);
+    startedGames.push({ gid, order: idx });
+  });
+
+  const completed = [];
+  for (const { gid, order } of startedGames) {
+    const opts =
+      atTickMap && atTickMap[gid] != null ? { atTick: atTickMap[gid] } : { nowMs };
+    const board = projectGameBoard(gameEvents, gid, opts);
+    if (board && board.status === "Game Over") {
+      completed.push({
+        gameId: board.gameId,
+        playerName: board.playerName,
+        score: board.score,
+        gridSize: board.gridSize,
+        order,
+      });
+    }
+  }
+
+  completed.sort((a, b) => b.score - a.score || b.order - a.order);
+  return completed.slice(0, limit).map(({ order, ...rest }) => rest);
+}
+
+  // --- src/gamepad.js ---
+const AXIS_DEADZONE = 0.45;
+const TRIGGER_DEADZONE = 0.35;
+const BUMPER_HOLD_DELAY_MS = 280;
+const BUMPER_REPEAT_MS = 55;
+const EDGE_BUTTONS = [0, 1, 2, 3, 8, 9, 10, 11];
+function shortenGamepadId(id) {
+  const clean = String(id || "")
+    .replace(/\s*\([^)]*Vendor:[^)]*\)/gi, "")
+    .replace(/\s*\(STANDARD GAMEPAD[^)]*\)/gi, "")
+    .trim();
+  if (!clean) return "Gamepad";
+  return clean.length > 26 ? `${clean.slice(0, 24).trimEnd()}…` : clean;
+}
+function pulseRumble(
+  pad,
+  { duration = 60, weakMagnitude = 0.25, strongMagnitude = 0.15 } = {}
+) {
+  try {
+    const actuator = pad && pad.vibrationActuator;
+    if (!actuator || typeof actuator.playEffect !== "function") return;
+    const res = actuator.playEffect("dual-rumble", {
+      startDelay: 0,
+      duration,
+      weakMagnitude,
+      strongMagnitude,
+    });
+    if (res && typeof res.catch === "function") {
+      res.catch(() => {});
+    }
+  } catch (_) {}
+}
+
+function isButtonPressed(btn) {
+  return Boolean(btn && (btn.pressed || Number(btn.value) > 0.5));
+}
+
+function readDirection(pad) {
+  const buttons = pad.buttons || [];
+  if (isButtonPressed(buttons[12])) return "UP";
+  if (isButtonPressed(buttons[13])) return "DOWN";
+  if (isButtonPressed(buttons[14])) return "LEFT";
+  if (isButtonPressed(buttons[15])) return "RIGHT";
+
+  const axes = pad.axes || [];
+  const x = Number(axes[0] || 0);
+  const y = Number(axes[1] || 0);
+  const ax = Math.abs(x);
+  const ay = Math.abs(y);
+  if (ax < AXIS_DEADZONE && ay < AXIS_DEADZONE) return null;
+  if (ax >= ay) {
+    return x < 0 ? "LEFT" : "RIGHT";
+  }
+  return y < 0 ? "UP" : "DOWN";
+}
+class GamepadController {
+  constructor(opts = {}) {
+    this._getGamepads =
+      opts.getGamepads ||
+      (() =>
+        typeof navigator !== "undefined" && typeof navigator.getGamepads === "function"
+          ? navigator.getGamepads()
+          : []);
+    this._now = opts.now || (() => Date.now());
+    this._onConnectionChange = opts.onConnectionChange || (() => {});
+    this._onSteer = opts.onSteer || (() => {});
+    this._onSteerRepeat = opts.onSteerRepeat || (() => {});
+    this._onScrubStep = opts.onScrubStep || (() => {});
+    this._onPrimary = opts.onPrimary || (() => {});
+    this._onSecondary = opts.onSecondary || (() => {});
+    this._onScrubOrCycleHead = opts.onScrubOrCycleHead || (() => {});
+    this._onSetup = opts.onSetup || (() => {});
+    this._onToggleLog = opts.onToggleLog || (() => {});
+    this._onCycleHead = opts.onCycleHead || (() => {});
+
+    this._connectedId = null;
+    this._activePad = null;
+    this._prevDir = null;
+    this._steerHoldState = null;
+    this._prevButtons = new Map();
+    this._bumperState = null;
+    this._analogScrubState = null;
+
+    this._running = false;
+    this._rafId = null;
+    this._discoveryTimer = null;
+    this._boundConnect = null;
+    this._boundDisconnect = null;
+  }
+
+  _resetInputState() {
+    this._prevDir = null;
+    this._steerHoldState = null;
+    this._prevButtons.clear();
+    this._bumperState = null;
+    this._analogScrubState = null;
+  }
+
+  _findConnectedPad() {
+    let pads;
+    try {
+      pads = this._getGamepads();
+    } catch (_) {
+      return null;
+    }
+    if (!pads) return null;
+    for (let i = 0; i < pads.length; i += 1) {
+      const p = pads[i];
+      if (p && p.connected) return p;
+    }
+    return null;
+  }
+
+  _pollEdgeButtons(pad) {
+    const buttons = pad.buttons || [];
+    for (const idx of EDGE_BUTTONS) {
+      const pressed = isButtonPressed(buttons[idx]);
+      const wasPressed = Boolean(this._prevButtons.get(idx));
+      this._prevButtons.set(idx, pressed);
+      if (!pressed || wasPressed) continue;
+
+      if (idx === 0 || idx === 9) {
+        this._onPrimary(idx);
+      } else if (idx === 1) {
+        this._onSecondary();
+      } else if (idx === 2) {
+        this._onScrubOrCycleHead();
+      } else if (idx === 3) {
+        this._onSetup();
+      } else if (idx === 8) {
+        this._onToggleLog();
+      } else if (idx === 10) {
+        this._onCycleHead(-1);
+      } else if (idx === 11) {
+        this._onCycleHead(1);
+      }
+    }
+  }
+
+  _pollScrub(pad, nowMs) {
+    const buttons = pad.buttons || [];
+    const lb = isButtonPressed(buttons[4]);
+    const rb = isButtonPressed(buttons[5]);
+
+    if (lb !== rb) {
+      const dir = lb ? -1 : 1;
+      if (!this._bumperState || this._bumperState.dir !== dir) {
+        this._bumperState = { dir, pressedAt: nowMs, lastRepeatAt: nowMs };
+        this._onScrubStep(dir);
+      } else if (
+        nowMs - this._bumperState.pressedAt >= BUMPER_HOLD_DELAY_MS &&
+        nowMs - this._bumperState.lastRepeatAt >= BUMPER_REPEAT_MS
+      ) {
+        this._bumperState.lastRepeatAt = nowMs;
+        this._onScrubStep(dir);
+      }
+    } else {
+      this._bumperState = null;
+    }
+
+    const lt = Number((buttons[6] && buttons[6].value) || 0);
+    const rt = Number((buttons[7] && buttons[7].value) || 0);
+    const rx = Number((pad.axes && pad.axes[2]) || 0);
+
+    let dir = 0;
+    let cadence = 90;
+    if (lt > TRIGGER_DEADZONE && rt <= TRIGGER_DEADZONE) {
+      dir = -1;
+      cadence = lt > 0.75 ? 35 : 90;
+    } else if (rt > TRIGGER_DEADZONE && lt <= TRIGGER_DEADZONE) {
+      dir = 1;
+      cadence = rt > 0.75 ? 35 : 90;
+    } else if (Math.abs(rx) > AXIS_DEADZONE) {
+      dir = rx < 0 ? -1 : 1;
+      cadence = Math.abs(rx) > 0.8 ? 35 : 110;
+    }
+
+    if (dir !== 0) {
+      if (!this._analogScrubState || this._analogScrubState.dir !== dir) {
+        this._analogScrubState = { dir, lastAt: nowMs };
+        this._onScrubStep(dir);
+      } else if (nowMs - this._analogScrubState.lastAt >= cadence) {
+        this._analogScrubState.lastAt = nowMs;
+        this._onScrubStep(dir);
+      }
+    } else {
+      this._analogScrubState = null;
+    }
+  }
+
+  poll(nowMs = this._now()) {
+    const pad = this._findConnectedPad();
+    if (!pad) {
+      this._activePad = null;
+      if (this._connectedId !== null) {
+        this._connectedId = null;
+        this._resetInputState();
+        this._onConnectionChange({ connected: false, id: "", shortName: "" });
+      }
+      return false;
+    }
+
+    this._activePad = pad;
+    const padId = String(pad.id || `Gamepad-${pad.index || 0}`);
+    if (this._connectedId !== padId) {
+      this._connectedId = padId;
+      this._resetInputState();
+      this._onConnectionChange({
+        connected: true,
+        id: padId,
+        shortName: shortenGamepadId(padId),
+      });
+    }
+
+    const dir = readDirection(pad);
+    if (dir !== this._prevDir) {
+      this._prevDir = dir;
+      this._steerHoldState = dir
+        ? { dir, pressedAt: nowMs, lastRepeatAt: nowMs }
+        : null;
+      if (dir != null) {
+        this._onSteer(dir);
+      }
+    } else if (
+      dir != null &&
+      this._steerHoldState &&
+      nowMs - this._steerHoldState.pressedAt >= BUMPER_HOLD_DELAY_MS &&
+      nowMs - this._steerHoldState.lastRepeatAt >= BUMPER_REPEAT_MS
+    ) {
+      this._steerHoldState.lastRepeatAt = nowMs;
+      this._onSteerRepeat(dir);
+    }
+
+    this._pollEdgeButtons(pad);
+    this._pollScrub(pad, nowMs);
+    return true;
+  }
+
+  pulse(opts) {
+    pulseRumble(this._activePad, opts);
+  }
+
+  _stopDiscovery() {
+    if (this._discoveryTimer != null) {
+      clearInterval(this._discoveryTimer);
+      this._discoveryTimer = null;
+    }
+  }
+
+  _stopRaf() {
+    if (this._rafId != null) {
+      if (typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(this._rafId);
+      } else {
+        clearTimeout(this._rafId);
+      }
+      this._rafId = null;
+    }
+  }
+
+  _ensureActiveLoop() {
+    if (!this._running || this._rafId != null) return;
+    this._stopDiscovery();
+    const schedule =
+      typeof requestAnimationFrame === "function"
+        ? (fn) => requestAnimationFrame(fn)
+        : (fn) => setTimeout(fn, 16);
+
+    const tick = () => {
+      if (!this._running) return;
+      this._rafId = null;
+      const connected = this.poll();
+      if (connected) {
+        this._rafId = schedule(tick);
+      } else {
+        this._startDiscovery();
+      }
+    };
+    this._rafId = schedule(tick);
+  }
+
+  _startDiscovery() {
+    if (!this._running || this._discoveryTimer != null || this._rafId != null) return;
+    this._discoveryTimer = setInterval(() => {
+      if (!this._running) return;
+      if (this.poll()) {
+        this._ensureActiveLoop();
+      }
+    }, 1000);
+  }
+
+  start() {
+    if (this._running) return;
+    this._running = true;
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      this._boundConnect = () => {
+        if (this.poll()) {
+          this._ensureActiveLoop();
+        }
+      };
+      this._boundDisconnect = () => {
+        if (!this.poll()) {
+          this._stopRaf();
+          this._startDiscovery();
+        }
+      };
+      window.addEventListener("gamepadconnected", this._boundConnect);
+      window.addEventListener("gamepaddisconnected", this._boundDisconnect);
+    }
+    if (this.poll()) {
+      this._ensureActiveLoop();
+    } else {
+      this._startDiscovery();
+    }
+  }
+
+  stop() {
+    this._running = false;
+    this._stopRaf();
+    this._stopDiscovery();
+    if (
+      typeof window !== "undefined" &&
+      typeof window.removeEventListener === "function" &&
+      this._boundConnect &&
+      this._boundDisconnect
+    ) {
+      window.removeEventListener("gamepadconnected", this._boundConnect);
+      window.removeEventListener("gamepaddisconnected", this._boundDisconnect);
+    }
+    this._boundConnect = null;
+    this._boundDisconnect = null;
+  }
+}
+
+  // --- src/touch.js ---
+class SwipeRecognizer {
+  constructor({ threshold = 24, onSwipe = () => {} } = {}) {
+    this._threshold = threshold;
+    this._onSwipe = onSwipe;
+    this._origin = null;
+    this._lastDir = null;
+  }
+
+  start(x, y) {
+    this._origin = { x: Number(x) || 0, y: Number(y) || 0 };
+    this._lastDir = null;
+  }
+
+  move(x, y) {
+    if (!this._origin) return null;
+    const nx = Number(x) || 0;
+    const ny = Number(y) || 0;
+    const dx = nx - this._origin.x;
+    const dy = ny - this._origin.y;
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (Math.max(ax, ay) < this._threshold) return null;
+
+    const dir = ax >= ay ? (dx < 0 ? "LEFT" : "RIGHT") : (dy < 0 ? "UP" : "DOWN");
+    this._origin = { x: nx, y: ny };
+    if (dir !== this._lastDir) {
+      this._lastDir = dir;
+      this._onSwipe(dir);
+      return dir;
+    }
+    return null;
+  }
+
+  end() {
+    this._origin = null;
+    this._lastDir = null;
+  }
+}
+class TouchHoldRepeater {
+  constructor({
+    delayMs = 280,
+    repeatMs = 55,
+    onStep = () => {},
+    setTimeoutFn = (fn, ms) => setTimeout(fn, ms),
+    setIntervalFn = (fn, ms) => setInterval(fn, ms),
+    clearTimeoutFn = (id) => clearTimeout(id),
+    clearIntervalFn = (id) => clearInterval(id),
+  } = {}) {
+    this._delayMs = delayMs;
+    this._repeatMs = repeatMs;
+    this._onStep = onStep;
+    this._setTimeout = setTimeoutFn;
+    this._setInterval = setIntervalFn;
+    this._clearTimeout = clearTimeoutFn;
+    this._clearInterval = clearIntervalFn;
+    this._delayTimer = null;
+    this._repeatTimer = null;
+  }
+
+  start(delta) {
+    this.stop();
+    this._onStep(delta);
+    this._delayTimer = this._setTimeout(() => {
+      this._delayTimer = null;
+      this._repeatTimer = this._setInterval(() => {
+        this._onStep(delta);
+      }, this._repeatMs);
+    }, this._delayMs);
+  }
+
+  stop() {
+    if (this._delayTimer != null) {
+      this._clearTimeout(this._delayTimer);
+      this._delayTimer = null;
+    }
+    if (this._repeatTimer != null) {
+      this._clearInterval(this._repeatTimer);
+      this._repeatTimer = null;
+    }
+  }
+}
+function isTouchEnvironment() {
+  if (typeof navigator !== "undefined" && Number(navigator.maxTouchPoints) > 0) {
+    return true;
+  }
+  if (typeof window !== "undefined") {
+    if ("ontouchstart" in window) return true;
+    if (typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches) {
+      return true;
+    }
+  }
+  return false;
+}
+function pulseHaptic(ms = 10) {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(ms);
+    }
+  } catch (_) {}
+}
+
+  // --- src/app.js ---
+const gameStore = new EventStore({
+  serviceName: "Game",
+  storageKey: "snake-emd-game-v4",
+  storage: typeof localStorage !== "undefined" ? localStorage : null,
+});
+
+const MAX_UI_LOG = 250;
+const uiLog = gameStore
+  .getEvents()
+  .slice(-MAX_UI_LOG)
+  .reverse()
+  .map((evt) => ({ kind: "evt", ...evt }));
+let activeGameId = null;
+let lastSetup = { playerName: "Ada", gridSize: "20x20", speed: "Normal" };
+let clockRaf = null;
+let clockMeta = null;
+let errClearTimer = null;
+let lastRenderSig = "";
+let scrubTick = null;
+let scrubMaxTick = 0;
+let lastHeadsVersion = -1;
+let lastHeadsActiveId = null;
+let lastHeadsStatus = "";
+let activeHeadMetaEl = null;
+let activeHeadOriginText = "";
+let gridCacheCanvas = null;
+let gridCacheKey = "";
+let lastKnownEatenCount = 0;
+let gpConnected = false;
+let gpStartIdx = 2;
+let gpOverIdx = 1;
+let gpPauseIdx = 0;
+let gpScrubRow = 0;
+let gpScrubActionIdx = 0;
+let gpScrubHeadIdx = 0;
+let prevBoardStatus = "";
+let activeGpFocusEl = null;
+
+const el = {
+  scrStart: document.getElementById("scr-start"),
+  scrPlay: document.getElementById("scr-play"),
+  startForm: document.getElementById("start-form"),
+  inputPlayer: document.getElementById("input-player"),
+  inputGrid: document.getElementById("input-grid"),
+  inputSpeed: document.getElementById("input-speed"),
+  fieldGrid: document.getElementById("input-grid")?.closest(".field") || null,
+  fieldSpeed: document.getElementById("input-speed")?.closest(".field") || null,
+  btnStart: document.getElementById("btn-start"),
+  startError: document.getElementById("start-error"),
+  hudPlayer: document.getElementById("hud-player"),
+  hudTick: document.getElementById("hud-tick"),
+  hudScore: document.getElementById("hud-score"),
+  hudLength: document.getElementById("hud-length"),
+  hudDirection: document.getElementById("hud-direction"),
+  hudGrid: document.getElementById("hud-grid"),
+  hudStatus: document.getElementById("hud-status"),
+  canvasWrap: document.querySelector(".canvas-wrap"),
+  canvas: document.getElementById("board-canvas"),
+  pauseOverlay: document.getElementById("pause-overlay"),
+  scrGameOver: document.getElementById("scr-gameover"),
+  overPlayer: document.getElementById("over-player"),
+  overScore: document.getElementById("over-score"),
+  overReason: document.getElementById("over-reason"),
+  overStatus: document.getElementById("over-status"),
+  btnPause: document.getElementById("btn-pause"),
+  btnOverlayResume: document.getElementById("btn-overlay-resume"),
+  btnOverlayScrub: document.getElementById("btn-overlay-scrub"),
+  btnOverRewind: document.getElementById("btn-over-rewind"),
+  btnPlayAgain: document.getElementById("btn-play-again"),
+  btnChangeSetup: document.getElementById("btn-change-setup"),
+  btnNewGame: document.getElementById("btn-new-game"),
+  scrubberBar: document.getElementById("history-scrubber-bar"),
+  scrubControls: document.querySelector(".scrub-controls"),
+  scrubBadge: document.getElementById("scrub-badge"),
+  scrubReadout: document.getElementById("scrub-readout"),
+  scrubber: document.getElementById("history-scrubber"),
+  btnScrubStart: document.getElementById("btn-scrub-start"),
+  btnScrubPrev: document.getElementById("btn-scrub-prev"),
+  btnScrubNext: document.getElementById("btn-scrub-next"),
+  btnScrubEnd: document.getElementById("btn-scrub-end"),
+  btnScrubResume: document.getElementById("btn-scrub-resume"),
+  btnScrubLive: document.getElementById("btn-scrub-live"),
+  scrubHint: document.getElementById("scrub-hint"),
+  scrubHeadsWrap: document.getElementById("scrub-heads-wrap"),
+  scrubHeadsCount: document.getElementById("scrub-heads-count"),
+  scrubHeads: document.getElementById("scrub-heads"),
+  controlErr: document.getElementById("control-err"),
+  leaderboardBody: document.getElementById("leaderboard-body"),
+  eventLog: document.getElementById("event-log"),
+  eventCount: document.getElementById("event-count"),
+  toggleInspector: document.getElementById("toggle-inspector"),
+  inspectorCard: document.getElementById("inspector-card"),
+  gamepadBadge: document.getElementById("gamepad-badge"),
+  touchControls: document.getElementById("touch-controls"),
+  touchBtnPause: document.getElementById("touch-btn-pause"),
+  touchBtnScrubBack: document.getElementById("touch-btn-scrub-back"),
+  touchBtnScrubFwd: document.getElementById("touch-btn-scrub-fwd"),
+};
+
+function recordUiItem(item) {
+  uiLog.unshift(item);
+  if (uiLog.length > MAX_UI_LOG) uiLog.length = MAX_UI_LOG;
+  renderEventLog();
+}
+
+gameStore.subscribe((evt) => {
+  recordUiItem({ kind: "evt", ...evt });
+});
+
+function showControlError(message) {
+  el.controlErr.textContent = message;
+  el.controlErr.hidden = false;
+  clearTimeout(errClearTimer);
+  errClearTimer = setTimeout(() => {
+    el.controlErr.hidden = true;
+  }, 2400);
+}
+
+function stopClock() {
+  if (clockRaf != null) {
+    if (typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(clockRaf);
+    } else {
+      clearTimeout(clockRaf);
+    }
+    clockRaf = null;
+  }
+  clockMeta = null;
+}
+
+function syncClock() {
+  stopClock();
+  const nowMs = Date.now();
+  const board = activeGameId ? projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs }) : null;
+  if (!board || board.status !== "Running") return;
+
+  clockMeta = {
+    gameId: activeGameId,
+    activeBaseTick: board.activeBaseTick,
+    activeSinceMs: board.activeSinceMs,
+    tickMs: board.tickMs,
+    lastTick: board.tick,
+    lastVersion: gameStore.version,
+  };
+
+  const scheduleNext =
+    typeof requestAnimationFrame === "function"
+      ? (fn) => requestAnimationFrame(fn)
+      : (fn) => setTimeout(fn, 16);
+
+  const stepFrame = () => {
+    if (!clockMeta || clockMeta.gameId !== activeGameId) {
+      stopClock();
+      return;
+    }
+    const tNow = Date.now();
+    const expectedTick =
+      clockMeta.activeBaseTick +
+      Math.max(0, Math.floor((tNow - clockMeta.activeSinceMs) / clockMeta.tickMs));
+    if (expectedTick === clockMeta.lastTick && gameStore.version === clockMeta.lastVersion) {
+      clockRaf = scheduleNext(stepFrame);
+      return;
+    }
+
+    let updated = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs: tNow });
+    if (!updated) {
+      stopClock();
+      return;
+    }
+    if (updated.status === "Running" && updated.foodSpawnCount <= updated.eatenCount) {
+      syncFoodOnTick(gameStore, { gameId: activeGameId, nowMs: tNow });
+      updated = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs: tNow });
+    }
+
+    clockMeta.activeBaseTick = updated.activeBaseTick;
+    clockMeta.activeSinceMs = updated.activeSinceMs;
+    clockMeta.tickMs = updated.tickMs;
+    clockMeta.lastTick = updated.tick;
+    clockMeta.lastVersion = gameStore.version;
+
+    const sig = `${updated.tick}:${updated.status}:${updated.direction}:${updated.food}`;
+    if (sig !== lastRenderSig) {
+      lastRenderSig = sig;
+      if (updated.status === "Running" && updated.eatenCount > lastKnownEatenCount) {
+        gamepad.pulse({ duration: 45, weakMagnitude: 0.35, strongMagnitude: 0.1 });
+      }
+      lastKnownEatenCount = updated.eatenCount;
+      renderBoard(tNow, updated);
+    }
+    if (updated.status !== "Running") {
+      stopClock();
+      if (updated.status === "Game Over") {
+        gamepad.pulse({ duration: 220, weakMagnitude: 0.4, strongMagnitude: 0.85 });
+        renderLeaderboard(tNow);
+      }
+      return;
+    }
+    clockRaf = scheduleNext(stepFrame);
+  };
+
+  clockRaf = scheduleNext(stepFrame);
+}
+
+function enterScrubMode(targetTick, nowMs = Date.now()) {
+  if (!activeGameId) return;
+  const wasScrubbing = scrubTick != null;
+  let liveBoard = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs });
+  if (!liveBoard) return;
+  if (liveBoard.status === "Running") {
+    syncFoodOnTick(gameStore, { gameId: activeGameId, nowMs });
+    pauseGame(gameStore, { gameId: activeGameId, nowMs });
+    stopClock();
+    liveBoard = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs });
+  } else {
+    stopClock();
+  }
+  if (!wasScrubbing) {
+    gpScrubRow = 0;
+  }
+  scrubMaxTick = liveBoard ? liveBoard.tick : 0;
+  scrubTick = Math.max(0, Math.min(Number(targetTick) || 0, scrubMaxTick));
+  lastRenderSig = "";
+  renderBoard(nowMs);
+  syncEventLogScrubFocus(nowMs);
+}
+
+function exitScrubMode(nowMs = Date.now()) {
+  if (!activeGameId) return;
+  scrubTick = null;
+  lastRenderSig = "";
+  renderBoard(nowMs);
+  syncEventLogScrubFocus(nowMs);
+}
+
+function switchHead(gid) {
+  const nowMs = Date.now();
+  const board = projectGameBoard(gameStore.getEvents(), gid, { nowMs });
+  if (!board) return;
+  stopClock();
+  activeGameId = gid;
+  lastSetup = { playerName: board.playerName, gridSize: board.gridSize, speed: board.speed };
+  scrubTick = null;
+  scrubMaxTick = board.tick;
+  lastKnownEatenCount = board.eatenCount;
+  lastRenderSig = "";
+  el.controlErr.hidden = true;
+  renderBoard(nowMs);
+  syncEventLogScrubFocus(nowMs);
+  syncClock();
+}
+
+function resumeFromScrub({ direction = null } = {}) {
+  if (!activeGameId) return;
+  const nowMs = Date.now();
+  const liveBoard = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs });
+  if (!liveBoard) return;
+
+  const targetTick = scrubTick != null ? scrubTick : liveBoard.tick;
+  const targetBoard = projectGameBoard(gameStore.getEvents(), activeGameId, { atTick: targetTick });
+  if (!targetBoard || targetBoard.status === "Game Over") {
+    const err = new DomainError(
+      "Invalid Branch Tick",
+      "Scrub to an earlier tick before branching or resuming",
+      "4.5",
+      { parentGameId: activeGameId, branchTick: targetTick }
+    );
+    recordUiItem({
+      kind: "err",
+      service: "Game",
+      type: err.title,
+      slc: err.slc,
+      data: { message: err.message, ...(err.details || {}) },
+    });
+    showControlError(err.message);
+    return;
+  }
+
+  if (direction && OPPOSITE_DIRECTION[targetBoard.committedDirection] === direction) {
+    const err = new DomainError(
+      "Reversal Not Allowed",
+      `Cannot reverse 180 degrees from ${targetBoard.committedDirection} to ${direction}`,
+      "2.1",
+      {
+        gameId: activeGameId,
+        tick: targetBoard.tick,
+        requestedDirection: direction,
+        currentDirection: targetBoard.committedDirection,
+      }
+    );
+    recordUiItem({
+      kind: "err",
+      service: "Game",
+      type: err.title,
+      slc: err.slc,
+      data: { message: err.message, ...(err.details || {}) },
+    });
+    gamepad.pulse({ duration: 90, weakMagnitude: 0.55, strongMagnitude: 0.2 });
+    showControlError(err.message);
+    return;
+  }
+
+  try {
+    const isoNow = new Date(nowMs).toISOString();
+    const isAtTipOfPaused =
+      scrubTick == null || (scrubTick === liveBoard.tick && liveBoard.status === "Paused");
+
+    if (isAtTipOfPaused) {
+      resumeGame(gameStore, { gameId: activeGameId, timestamp: isoNow });
+    } else {
+      const newGameId = `G-${nowMs.toString(36)}-${Math.floor(Math.random() * 1000)}`;
+      branchGame(gameStore, {
+        gameId: newGameId,
+        parentGameId: activeGameId,
+        branchTick: targetTick,
+        nowMs,
+        timestamp: isoNow,
+      });
+      activeGameId = newGameId;
+      syncFoodOnTick(gameStore, { gameId: activeGameId, nowMs });
+      gamepad.pulse({ duration: 75, weakMagnitude: 0.3, strongMagnitude: 0.25 });
+    }
+
+    lastKnownEatenCount = targetBoard.eatenCount;
+    scrubTick = null;
+    lastRenderSig = "";
+    el.controlErr.hidden = true;
+
+    if (direction) {
+      changeDirection(gameStore, { gameId: activeGameId, nowMs, direction });
+    }
+
+    renderBoard(nowMs);
+    renderLeaderboard(nowMs);
+    renderEventLog();
+    syncClock();
+  } catch (err) {
+    if (err instanceof DomainError) {
+      recordUiItem({
+        kind: "err",
+        service: "Game",
+        type: err.title,
+        slc: err.slc,
+        data: { message: err.message, ...(err.details || {}) },
+      });
+      if (err.title === "Reversal Not Allowed") {
+        gamepad.pulse({ duration: 90, weakMagnitude: 0.55, strongMagnitude: 0.2 });
+      }
+      showControlError(err.message);
+      return;
+    }
+    throw err;
+  }
+}
+
+function startNewGame(config) {
+  stopClock();
+  el.startError.hidden = true;
+  el.controlErr.hidden = true;
+  lastRenderSig = "";
+  scrubTick = null;
+  scrubMaxTick = 0;
+
+  const nowMs = Date.now();
+  const gameId = `G-${nowMs.toString(36)}-${Math.floor(Math.random() * 1000)}`;
+  try {
+    startGame(gameStore, { gameId, ...config, timestamp: new Date(nowMs).toISOString() });
+  } catch (err) {
+    if (err instanceof DomainError) {
+      recordUiItem({
+        kind: "err",
+        service: "Game",
+        type: err.title,
+        slc: err.slc,
+        data: { message: err.message },
+      });
+      el.startError.textContent = err.message;
+      el.startError.hidden = false;
+      return;
+    }
+    throw err;
+  }
+
+  lastSetup = { ...config };
+  activeGameId = gameId;
+  lastKnownEatenCount = 0;
+  prevBoardStatus = "Running";
+  gpScrubRow = 0;
+
+  // SLC1.2-1.3: PRO Food Spawner responds to Game Started
+  runFoodSpawner(gameStore, { gameId: activeGameId, nowMs, slc: "1.3" });
+
+  el.scrStart.hidden = true;
+  el.scrPlay.hidden = false;
+  renderBoard(nowMs);
+  renderEventLog();
+  syncClock();
+}
+
+function handleSteer(direction) {
+  if (!activeGameId) return;
+  if (scrubTick != null) {
+    resumeFromScrub({ direction });
+    return;
+  }
+  const nowMs = Date.now();
+  try {
+    const current = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs });
+    if (current && current.status === "Running" && current.foodSpawnCount <= current.eatenCount) {
+      syncFoodOnTick(gameStore, { gameId: activeGameId, nowMs });
+    }
+    const evt = changeDirection(gameStore, { gameId: activeGameId, nowMs, direction });
+    if (evt) {
+      el.controlErr.hidden = true;
+      renderBoard(nowMs);
+    }
+  } catch (err) {
+    if (err instanceof DomainError) {
+      recordUiItem({
+        kind: "err",
+        service: "Game",
+        type: err.title,
+        slc: err.slc,
+        data: { message: err.message, ...(err.details || {}) },
+      });
+      if (err.title === "Reversal Not Allowed") {
+        gamepad.pulse({ duration: 90, weakMagnitude: 0.55, strongMagnitude: 0.2 });
+      }
+      showControlError(err.message);
+      return;
+    }
+    throw err;
+  }
+}
+
+function handlePauseToggle() {
+  if (!activeGameId) return;
+  if (scrubTick != null) {
+    resumeFromScrub();
+    return;
+  }
+  const nowMs = Date.now();
+  const board = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs });
+  if (!board) return;
+  try {
+    if (board.status === "Running") {
+      pauseGame(gameStore, { gameId: activeGameId, nowMs });
+    } else if (board.status === "Paused") {
+      resumeGame(gameStore, { gameId: activeGameId, timestamp: new Date(nowMs).toISOString() });
+    } else {
+      pauseGame(gameStore, { gameId: activeGameId, nowMs });
+    }
+    renderBoard(nowMs);
+    syncClock();
+  } catch (err) {
+    if (err instanceof DomainError) {
+      recordUiItem({
+        kind: "err",
+        service: "Game",
+        type: err.title,
+        slc: err.slc,
+        data: { message: err.message },
+      });
+      showControlError(err.message);
+    }
+  }
+}
+
+function syncScrubberUi(liveBoard, displayBoard) {
+  const maxTick = scrubTick != null ? scrubMaxTick : liveBoard.tick;
+  const currentTick = scrubTick != null ? scrubTick : liveBoard.tick;
+  const isScrubbing = scrubTick != null;
+
+  el.scrubberBar.classList.toggle("is-scrubbing", isScrubbing);
+  el.canvasWrap.classList.toggle("is-scrubbing", isScrubbing);
+
+  el.scrubber.max = String(maxTick);
+  el.scrubber.value = String(currentTick);
+  el.scrubber.disabled = maxTick <= 0 && !isScrubbing;
+  el.scrubReadout.textContent = `Tick ${currentTick} / ${maxTick}`;
+
+  el.btnScrubStart.disabled = currentTick <= 0;
+  el.btnScrubPrev.disabled = currentTick <= 0;
+  el.btnScrubNext.disabled = currentTick >= maxTick;
+  el.btnScrubEnd.disabled = currentTick >= maxTick;
+  el.btnScrubLive.hidden = !isScrubbing;
+
+  el.scrubBadge.className = "scrub-badge";
+  if (isScrubbing) {
+    el.scrubBadge.textContent = "Scrubbing";
+    el.scrubBadge.classList.add("is-scrubbing");
+  } else if (liveBoard.status === "Paused") {
+    el.scrubBadge.textContent = "Paused";
+    el.scrubBadge.classList.add("is-paused");
+  } else if (liveBoard.status === "Game Over") {
+    el.scrubBadge.textContent = "Game Over";
+    el.scrubBadge.classList.add("is-over");
+  } else {
+    el.scrubBadge.textContent = "Live";
+  }
+
+  const willBranch =
+    isScrubbing && (currentTick < maxTick || liveBoard.status === "Game Over");
+
+  if (isScrubbing) {
+    el.btnScrubResume.textContent = willBranch
+      ? `Branch & Resume from Tick ${currentTick}`
+      : `Resume from Tick ${currentTick}`;
+    el.btnScrubResume.disabled = displayBoard.status === "Game Over";
+  } else if (liveBoard.status === "Paused") {
+    el.btnScrubResume.textContent = `Resume from Tick ${liveBoard.tick}`;
+    el.btnScrubResume.disabled = false;
+  } else if (liveBoard.status === "Game Over") {
+    el.btnScrubResume.textContent = "Scrub Earlier to Branch";
+    el.btnScrubResume.disabled = true;
+  } else {
+    el.btnScrubResume.textContent = "Pause to Scrub / Branch";
+    el.btnScrubResume.disabled = true;
+  }
+
+  if (isScrubbing && displayBoard.status === "Game Over") {
+    el.scrubHint.textContent = "This tick is Game Over — scrub to an earlier tick to branch and resume.";
+  } else if (willBranch) {
+    el.scrubHint.textContent = "Starting/resuming here creates a new branch head (EVT Game Branched) named by date & time while preserving existing history.";
+  } else if (isScrubbing) {
+    el.scrubHint.textContent = "At tip of paused history — clicking Resume continues this head.";
+  } else {
+    el.scrubHint.textContent = "Drag slider or press [ / ] to scrub ticks; resuming earlier creates a new branch.";
+  }
+
+  if (el.touchBtnPause) {
+    if (isScrubbing) {
+      el.touchBtnPause.textContent = willBranch
+        ? `Branch T${currentTick}`
+        : `Resume T${currentTick}`;
+      el.touchBtnPause.disabled = displayBoard.status === "Game Over";
+    } else if (liveBoard.status === "Paused") {
+      el.touchBtnPause.textContent = "Resume";
+      el.touchBtnPause.disabled = false;
+    } else if (liveBoard.status === "Game Over") {
+      el.touchBtnPause.textContent = "Play Again";
+      el.touchBtnPause.disabled = false;
+    } else {
+      el.touchBtnPause.textContent = "Pause";
+      el.touchBtnPause.disabled = false;
+    }
+  }
+  if (el.touchBtnScrubBack) el.touchBtnScrubBack.disabled = currentTick <= 0;
+  if (el.touchBtnScrubFwd) el.touchBtnScrubFwd.disabled = currentTick >= maxTick;
+}
+
+function renderHistoryHeads(nowMs = Date.now(), precomputedLiveBoard = null) {
+  if (!el.scrubHeads || !el.scrubHeadsCount) return;
+  if (
+    precomputedLiveBoard &&
+    activeGameId === lastHeadsActiveId &&
+    gameStore.version === lastHeadsVersion &&
+    precomputedLiveBoard.status === lastHeadsStatus &&
+    activeHeadMetaEl
+  ) {
+    activeHeadMetaEl.textContent = `${activeHeadOriginText}T${precomputedLiveBoard.tick} · ${precomputedLiveBoard.status}`;
+    return;
+  }
+
+  const { heads } = activeGameId
+    ? projectHistoryHeads(gameStore.getEvents(), activeGameId, { nowMs })
+    : { heads: [] };
+
+  el.scrubHeadsCount.textContent = String(heads.length);
+  el.scrubHeads.replaceChildren();
+  activeHeadMetaEl = null;
+  activeHeadOriginText = "";
+
+  for (const head of heads) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("role", "listitem");
+    btn.className = "head-chip" + (head.isActive ? " is-active" : "");
+    btn.title = `${head.name} (${head.gameId}) — click to view this branch head`;
+    btn.addEventListener("click", () => {
+      switchHead(head.gameId);
+    });
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "head-chip-name";
+    nameEl.textContent = head.name;
+
+    const metaEl = document.createElement("span");
+    metaEl.className = "head-chip-meta";
+    const originText = head.branchTick != null ? `from T${head.branchTick} · ` : "root · ";
+    metaEl.textContent = `${originText}T${head.tick} · ${head.status}`;
+
+    if (head.isActive) {
+      activeHeadMetaEl = metaEl;
+      activeHeadOriginText = originText;
+    }
+
+    btn.append(nameEl, metaEl);
+    el.scrubHeads.appendChild(btn);
+  }
+
+  lastHeadsVersion = gameStore.version;
+  lastHeadsActiveId = activeGameId;
+  lastHeadsStatus = precomputedLiveBoard ? precomputedLiveBoard.status : "";
+}
+
+function renderBoard(nowMs = Date.now(), precomputedLiveBoard = null) {
+  const events = gameStore.getEvents();
+  const liveBoard =
+    precomputedLiveBoard ||
+    (activeGameId ? projectGameBoard(events, activeGameId, { nowMs }) : null);
+  if (!liveBoard) return;
+
+  const isScrubbing = scrubTick != null;
+  const displayBoard = isScrubbing
+    ? projectGameBoard(events, activeGameId, { atTick: scrubTick })
+    : liveBoard;
+  if (!displayBoard) return;
+
+  el.hudPlayer.textContent = displayBoard.playerName;
+  el.hudTick.textContent = String(displayBoard.tick);
+  el.hudScore.textContent = String(displayBoard.score);
+  el.hudLength.textContent = String(displayBoard.length);
+  el.hudDirection.textContent = displayBoard.direction;
+  el.hudGrid.textContent = displayBoard.gridSize;
+  el.hudStatus.textContent = displayBoard.status;
+  el.hudStatus.classList.toggle("is-paused", displayBoard.status === "Paused");
+  el.hudStatus.classList.toggle("is-over", displayBoard.status === "Game Over");
+
+  el.btnPause.textContent =
+    isScrubbing || displayBoard.status === "Paused" ? "Resume" : "Pause";
+  el.btnPause.disabled = displayBoard.status === "Game Over";
+  el.pauseOverlay.hidden = isScrubbing || displayBoard.status !== "Paused";
+  el.scrGameOver.hidden = displayBoard.status !== "Game Over";
+
+  if (displayBoard.status === "Game Over") {
+    el.overPlayer.textContent = displayBoard.playerName;
+    el.overScore.textContent = String(displayBoard.score);
+    el.overReason.textContent = displayBoard.reason;
+    el.overStatus.textContent = displayBoard.status;
+  }
+
+  if (liveBoard.status !== prevBoardStatus) {
+    if (liveBoard.status === "Game Over") {
+      gpOverIdx = 1;
+    } else if (liveBoard.status === "Paused") {
+      gpPauseIdx = 0;
+    }
+    prevBoardStatus = liveBoard.status;
+  }
+
+  syncScrubberUi(liveBoard, displayBoard);
+  renderHistoryHeads(nowMs, liveBoard);
+  syncGamepadFocusUi(liveBoard);
+  drawCanvas(displayBoard);
+}
+
+function getCachedGridCanvas(size, width, height) {
+  const key = `${size}:${width}x${height}`;
+  if (gridCacheCanvas && gridCacheKey === key) return gridCacheCanvas;
+
+  const off = document.createElement("canvas");
+  off.width = size;
+  off.height = size;
+  const octx = off.getContext("2d");
+  if (octx) {
+    const cellW = size / width;
+    const cellH = size / height;
+    octx.fillStyle = "#070b14";
+    octx.fillRect(0, 0, size, size);
+
+    octx.strokeStyle = "#131c2e";
+    octx.lineWidth = 1;
+    for (let x = 1; x < width; x += 1) {
+      const px = Math.round(x * cellW) + 0.5;
+      octx.beginPath();
+      octx.moveTo(px, 0);
+      octx.lineTo(px, size);
+      octx.stroke();
+    }
+    for (let y = 1; y < height; y += 1) {
+      const py = Math.round(y * cellH) + 0.5;
+      octx.beginPath();
+      octx.moveTo(0, py);
+      octx.lineTo(size, py);
+      octx.stroke();
+    }
+  }
+  gridCacheCanvas = off;
+  gridCacheKey = key;
+  return off;
+}
+
+function drawCanvas(board) {
+  const ctx = el.canvas.getContext("2d");
+  if (!ctx) return;
+  const size = el.canvas.width;
+  const cellW = size / board.width;
+  const cellH = size / board.height;
+
+  ctx.drawImage(getCachedGridCanvas(size, board.width, board.height), 0, 0);
+
+  if (board.foodX != null && board.foodY != null) {
+    const fx = (board.foodX + 0.5) * cellW;
+    const fy = (board.foodY + 0.5) * cellH;
+    const r = Math.min(cellW, cellH) * 0.34;
+    ctx.save();
+    ctx.fillStyle = "#f43f5e";
+    ctx.shadowColor = "#fb7185";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(fx, fy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const segs = board.bodySegments;
+  for (let i = segs.length - 1; i >= 0; i -= 1) {
+    const seg = segs[i];
+    const isHead = i === 0;
+    const pad = Math.max(1.5, Math.min(cellW, cellH) * (isHead ? 0.08 : 0.14));
+    const rx = seg.x * cellW + pad;
+    const ry = seg.y * cellH + pad;
+    const rw = cellW - pad * 2;
+    const rh = cellH - pad * 2;
+
+    ctx.fillStyle = isHead ? "#4ade80" : i % 2 === 0 ? "#22c55e" : "#16a34a";
+    ctx.beginPath();
+    if (typeof ctx.roundRect === "function") {
+      ctx.roundRect(rx, ry, rw, rh, Math.min(8, rw * 0.28));
+    } else {
+      ctx.rect(rx, ry, rw, rh);
+    }
+    ctx.fill();
+
+    if (isHead) {
+      drawEyes(ctx, rx, ry, rw, rh, board.direction);
+    }
+  }
+}
+
+function drawEyes(ctx, x, y, w, h, dir) {
+  const r = Math.max(1.8, Math.min(w, h) * 0.1);
+  let e1;
+  let e2;
+  if (dir === "RIGHT") {
+    e1 = { x: x + w * 0.72, y: y + h * 0.28 };
+    e2 = { x: x + w * 0.72, y: y + h * 0.72 };
+  } else if (dir === "LEFT") {
+    e1 = { x: x + w * 0.28, y: y + h * 0.28 };
+    e2 = { x: x + w * 0.28, y: y + h * 0.72 };
+  } else if (dir === "UP") {
+    e1 = { x: x + w * 0.28, y: y + h * 0.28 };
+    e2 = { x: x + w * 0.72, y: y + h * 0.28 };
+  } else {
+    e1 = { x: x + w * 0.28, y: y + h * 0.72 };
+    e2 = { x: x + w * 0.72, y: y + h * 0.72 };
+  }
+  ctx.fillStyle = "#052e16";
+  for (const e of [e1, e2]) {
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function openGameForScrub(gid, jumpTick = null) {
+  const nowMs = Date.now();
+  const board = projectGameBoard(gameStore.getEvents(), gid, { nowMs });
+  if (!board) return;
+  stopClock();
+  activeGameId = gid;
+  lastSetup = { playerName: board.playerName, gridSize: board.gridSize, speed: board.speed };
+  lastRenderSig = "";
+  el.startError.hidden = true;
+  el.controlErr.hidden = true;
+  el.scrStart.hidden = true;
+  el.scrPlay.hidden = false;
+  const defaultTick = board.status === "Game Over" ? Math.max(0, board.tick - 1) : board.tick;
+  enterScrubMode(jumpTick != null ? jumpTick : defaultTick, nowMs);
+}
+
+function getEventScrubTick(item) {
+  if (!item || item.kind !== "evt") return null;
+  if (item.type === "Game Started") return 0;
+  if (item.type === "Game Branched" && item.data && item.data.branchTick != null) {
+    return Number(item.data.branchTick) || 0;
+  }
+  if ((item.type === "Direction Changed" || item.type === "Game Paused") && item.data && item.data.tick != null) {
+    return Number(item.data.tick) || 0;
+  }
+  return null;
+}
+
+function renderLeaderboard(nowMs = Date.now()) {
+  const rows = projectLeaderboard(gameStore.getEvents(), { nowMs });
+  el.leaderboardBody.replaceChildren();
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 4;
+    td.className = "empty-cell";
+    td.textContent = "No completed games yet";
+    tr.appendChild(td);
+    el.leaderboardBody.appendChild(tr);
+    return;
+  }
+  rows.forEach((row, index) => {
+    const tr = document.createElement("tr");
+    tr.className = "is-clickable";
+    tr.title = "Click to scrub and resume this game";
+    tr.addEventListener("click", () => {
+      openGameForScrub(row.gameId);
+    });
+    const c1 = document.createElement("td");
+    c1.textContent = String(index + 1);
+    const c2 = document.createElement("td");
+    c2.textContent = row.playerName;
+    const c3 = document.createElement("td");
+    c3.textContent = String(row.score);
+    const c4 = document.createElement("td");
+    c4.textContent = row.gridSize;
+    tr.append(c1, c2, c3, c4);
+    el.leaderboardBody.appendChild(tr);
+  });
+}
+
+function syncEventLogScrubFocus(nowMs = Date.now()) {
+  const isScrubbing = scrubTick != null && activeGameId != null;
+  const timeline = activeGameId
+    ? projectTimelineEvents(gameStore.getEvents(), activeGameId, { nowMs })
+    : { events: [], byId: new Map() };
+
+  let focusedEventId = null;
+  if (isScrubbing && timeline.events.length > 0) {
+    focusedEventId = timeline.events[0].evt.id;
+    for (const entry of timeline.events) {
+      if (entry.tick <= scrubTick) {
+        focusedEventId = entry.evt.id;
+      }
+    }
+  }
+
+  let currentRow = null;
+  for (const li of el.eventLog.children) {
+    const evtId = li.dataset.evtId || "";
+    const gid = li.dataset.gameId || "";
+    const pill = li.querySelector(".evt-current-pill");
+
+    if (activeGameId && evtId && timeline.byId.has(evtId)) {
+      const info = timeline.byId.get(evtId);
+      const isCurrent = isScrubbing && evtId === focusedEventId;
+      const isFuture = isScrubbing && info.tick > scrubTick;
+      li.classList.remove("is-other-branch");
+      li.classList.toggle("is-inherited", info.isInherited);
+      li.classList.toggle("is-future", isFuture);
+      li.classList.toggle("is-current", isCurrent);
+      li.dataset.jumpTick = String(info.tick);
+      li.title = `Jump scrubber to Tick ${info.tick}`;
+      if (isCurrent) {
+        li.setAttribute("aria-current", "true");
+        currentRow = li;
+      } else {
+        li.removeAttribute("aria-current");
+      }
+      if (pill) pill.hidden = !isCurrent;
+    } else {
+      const isOther = Boolean(activeGameId && gid && gid !== activeGameId);
+      li.classList.toggle("is-other-branch", isOther);
+      li.classList.remove("is-inherited", "is-future", "is-current");
+      li.removeAttribute("aria-current");
+      if (pill) pill.hidden = true;
+    }
+  }
+
+  if (currentRow && el.eventLog.clientHeight > 0) {
+    const targetTop =
+      currentRow.offsetTop - (el.eventLog.clientHeight - currentRow.offsetHeight) / 2;
+    el.eventLog.scrollTop = Math.max(0, targetTop);
+  }
+}
+
+function renderEventLog() {
+  el.eventCount.textContent = String(uiLog.length);
+  el.eventLog.replaceChildren();
+  for (const item of uiLog) {
+    const li = document.createElement("li");
+    const gid = item.kind === "evt" && item.data && item.data.gameId ? item.data.gameId : null;
+    const evtTick = getEventScrubTick(item);
+    li.className =
+      "evt-row" +
+      (item.kind === "err" ? " is-err" : "") +
+      (gid ? " is-clickable" : "");
+    if (item.id) li.dataset.evtId = item.id;
+    if (gid) {
+      li.dataset.gameId = gid;
+      if (evtTick != null) li.dataset.jumpTick = String(evtTick);
+      li.title = evtTick != null ? `Jump scrubber to Tick ${evtTick}` : "Open game in scrubber";
+      li.addEventListener("click", () => {
+        const jumpTick =
+          li.dataset.jumpTick != null
+            ? Number(li.dataset.jumpTick)
+            : evtTick != null
+              ? evtTick
+              : 0;
+        openGameForScrub(gid, jumpTick);
+      });
+    }
+    const top = document.createElement("div");
+    top.className = "evt-top";
+    const title = document.createElement("span");
+    title.textContent = `${item.kind === "err" ? "ERR" : "EVT"} ${item.type}`;
+    const topRight = document.createElement("span");
+    topRight.className = "evt-top-right";
+    const currentPill = document.createElement("span");
+    currentPill.className = "evt-current-pill";
+    currentPill.textContent = "Current";
+    currentPill.hidden = true;
+    const meta = document.createElement("span");
+    meta.className = "evt-meta";
+    meta.textContent = `${item.slc ? "SLC" + item.slc + " · " : ""}${item.service}`;
+    topRight.append(currentPill, meta);
+    top.append(title, topRight);
+
+    const props = document.createElement("div");
+    props.className = "evt-props";
+    props.textContent = Object.entries(item.data || {})
+      .filter(([, v]) => v !== undefined && v !== "")
+      .map(([k, v]) => `${k}=${v}`)
+      .join(", ");
+
+    li.append(top, props);
+    el.eventLog.appendChild(li);
+  }
+  syncEventLogScrubFocus();
+}
+
+el.startForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  startNewGame({
+    playerName: el.inputPlayer.value,
+    gridSize: el.inputGrid.value,
+    speed: el.inputSpeed.value,
+  });
+});
+
+document.querySelectorAll(".dpad-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    handleSteer(btn.dataset.dir);
+  });
+});
+
+if (typeof document !== "undefined" && isTouchEnvironment()) {
+  document.body.classList.add("is-touch-device");
+}
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "touchstart",
+    () => {
+      document.body.classList.add("is-touch-device");
+    },
+    { once: true, passive: true }
+  );
+}
+
+const canvasSwipe = new SwipeRecognizer({
+  threshold: 24,
+  onSwipe(dir) {
+    if (el.scrPlay.hidden || !activeGameId) return;
+    pulseHaptic(10);
+    handleSteer(dir);
+  },
+});
+
+if (el.canvas) {
+  el.canvas.addEventListener(
+    "touchstart",
+    (e) => {
+      if (el.scrPlay.hidden || !e.touches || !e.touches.length) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      canvasSwipe.start(t.clientX, t.clientY);
+    },
+    { passive: false }
+  );
+  el.canvas.addEventListener(
+    "touchmove",
+    (e) => {
+      if (el.scrPlay.hidden || !e.touches || !e.touches.length) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      canvasSwipe.move(t.clientX, t.clientY);
+    },
+    { passive: false }
+  );
+  const finishCanvasSwipe = () => canvasSwipe.end();
+  el.canvas.addEventListener("touchend", finishCanvasSwipe);
+  el.canvas.addEventListener("touchcancel", finishCanvasSwipe);
+}
+
+document.querySelectorAll(".touch-dpad-btn").forEach((btn) => {
+  let skipNextClick = false;
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    skipNextClick = true;
+    btn.classList.add("is-pressed");
+    pulseHaptic(10);
+    handleSteer(btn.dataset.dir);
+  });
+  const release = () => btn.classList.remove("is-pressed");
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointercancel", release);
+  btn.addEventListener("pointerleave", release);
+  btn.addEventListener("click", () => {
+    if (skipNextClick) {
+      skipNextClick = false;
+      return;
+    }
+    pulseHaptic(10);
+    handleSteer(btn.dataset.dir);
+  });
+});
+
+if (el.touchBtnPause) {
+  el.touchBtnPause.addEventListener("click", () => {
+    if (!activeGameId) return;
+    pulseHaptic(10);
+    const liveBoard = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs: Date.now() });
+    if (!liveBoard) return;
+    if (scrubTick != null) {
+      resumeFromScrub();
+    } else if (liveBoard.status === "Game Over") {
+      startNewGame(lastSetup);
+    } else {
+      handlePauseToggle();
+    }
+  });
+}
+
+const touchScrubRepeater = new TouchHoldRepeater({
+  onStep(delta) {
+    if (!activeGameId || el.scrPlay.hidden) {
+      touchScrubRepeater.stop();
+      return;
+    }
+    const nowMs = Date.now();
+    const liveBoard = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs });
+    if (!liveBoard) {
+      touchScrubRepeater.stop();
+      return;
+    }
+    const maxAllowed = scrubTick != null ? scrubMaxTick : liveBoard.tick;
+    const cur = scrubTick != null ? scrubTick : liveBoard.tick;
+    const next = Math.max(0, Math.min(maxAllowed, cur + delta));
+    if (next === scrubTick) {
+      touchScrubRepeater.stop();
+      return;
+    }
+    enterScrubMode(next, nowMs);
+  },
+});
+
+function bindTouchScrubButton(btn, delta) {
+  if (!btn) return;
+  let skipNextClick = false;
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    skipNextClick = true;
+    pulseHaptic(8);
+    touchScrubRepeater.start(delta);
+  });
+  const stopHold = () => touchScrubRepeater.stop();
+  btn.addEventListener("pointerup", stopHold);
+  btn.addEventListener("pointercancel", stopHold);
+  btn.addEventListener("pointerleave", stopHold);
+  btn.addEventListener("click", () => {
+    if (skipNextClick) {
+      skipNextClick = false;
+      return;
+    }
+    pulseHaptic(8);
+    if (!activeGameId) return;
+    const nowMs = Date.now();
+    const liveBoard = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs });
+    if (!liveBoard) return;
+    const cur = scrubTick != null ? scrubTick : liveBoard.tick;
+    enterScrubMode(cur + delta, nowMs);
+  });
+}
+
+bindTouchScrubButton(el.touchBtnScrubBack, -1);
+bindTouchScrubButton(el.touchBtnScrubFwd, 1);
+if (typeof window !== "undefined") {
+  window.addEventListener("blur", () => touchScrubRepeater.stop());
+}
+
+el.btnPause.addEventListener("click", handlePauseToggle);
+el.btnOverlayResume.addEventListener("click", handlePauseToggle);
+if (el.btnOverlayScrub) {
+  el.btnOverlayScrub.addEventListener("click", () => {
+    if (!activeGameId) return;
+    const board = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs: Date.now() });
+    enterScrubMode(board ? board.tick : 0);
+  });
+}
+el.btnOverRewind.addEventListener("click", () => {
+  if (!activeGameId) return;
+  const board = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs: Date.now() });
+  const target = board ? Math.max(0, board.tick - 1) : 0;
+  enterScrubMode(target);
+});
+
+el.scrubber.addEventListener("input", () => {
+  enterScrubMode(Number(el.scrubber.value));
+});
+el.btnScrubStart.addEventListener("click", () => {
+  enterScrubMode(0);
+});
+el.btnScrubPrev.addEventListener("click", () => {
+  const cur = scrubTick != null ? scrubTick : Number(el.scrubber.value) || 0;
+  enterScrubMode(Math.max(0, cur - 1));
+});
+el.btnScrubNext.addEventListener("click", () => {
+  const cur = scrubTick != null ? scrubTick : Number(el.scrubber.value) || 0;
+  enterScrubMode(Math.min(scrubMaxTick, cur + 1));
+});
+el.btnScrubEnd.addEventListener("click", () => {
+  enterScrubMode(scrubMaxTick);
+});
+el.btnScrubResume.addEventListener("click", () => {
+  resumeFromScrub();
+});
+el.btnScrubLive.addEventListener("click", () => {
+  exitScrubMode();
+});
+
+el.btnPlayAgain.addEventListener("click", () => {
+  startNewGame(lastSetup);
+});
+
+function returnToSetup() {
+  stopClock();
+  activeGameId = null;
+  lastRenderSig = "";
+  scrubTick = null;
+  scrubMaxTick = 0;
+  prevBoardStatus = "";
+  gpStartIdx = 2;
+  el.scrPlay.hidden = true;
+  el.scrStart.hidden = false;
+  renderEventLog();
+  syncGamepadFocusUi();
+}
+
+el.btnChangeSetup.addEventListener("click", returnToSetup);
+el.btnNewGame.addEventListener("click", returnToSetup);
+
+el.toggleInspector.addEventListener("click", () => {
+  const hidden = !el.inspectorCard.hidden;
+  el.inspectorCard.hidden = hidden;
+  el.toggleInspector.textContent = hidden ? "Show Event Log" : "Hide Event Log";
+  el.toggleInspector.setAttribute("aria-expanded", String(!hidden));
+});
+
+const KEY_TO_DIR = {
+  ArrowUp: "UP",
+  KeyW: "UP",
+  ArrowDown: "DOWN",
+  KeyS: "DOWN",
+  ArrowLeft: "LEFT",
+  KeyA: "LEFT",
+  ArrowRight: "RIGHT",
+  KeyD: "RIGHT",
+};
+
+window.addEventListener("keydown", (e) => {
+  if (el.scrPlay.hidden) return;
+  if (e.code === "BracketLeft") {
+    e.preventDefault();
+    const board = activeGameId
+      ? projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs: Date.now() })
+      : null;
+    const base = scrubTick != null ? scrubTick : board ? board.tick : 0;
+    enterScrubMode(Math.max(0, base - 1));
+    return;
+  }
+  if (e.code === "BracketRight") {
+    e.preventDefault();
+    if (scrubTick != null) {
+      enterScrubMode(Math.min(scrubMaxTick, scrubTick + 1));
+    }
+    return;
+  }
+  if (
+    document.activeElement === el.scrubber &&
+    (e.code === "ArrowLeft" || e.code === "ArrowRight")
+  ) {
+    return;
+  }
+  const dir = KEY_TO_DIR[e.code];
+  if (dir) {
+    e.preventDefault();
+    handleSteer(dir);
+    return;
+  }
+  if (e.code === "Space" || e.code === "KeyP") {
+    e.preventDefault();
+    handlePauseToggle();
+  }
+});
+
+function cycleSelect(selectEl, delta) {
+  if (!selectEl || !selectEl.options.length) return;
+  const count = selectEl.options.length;
+  selectEl.selectedIndex = (selectEl.selectedIndex + delta + count) % count;
+}
+
+function cycleHistoryHead(delta) {
+  if (!activeGameId) return;
+  const { heads } = projectHistoryHeads(gameStore.getEvents(), activeGameId, {
+    nowMs: Date.now(),
+  });
+  if (heads.length < 2) return;
+  const idx = heads.findIndex((h) => h.isActive);
+  const baseIdx = idx >= 0 ? idx : 0;
+  const nextIdx = (baseIdx + delta + heads.length) % heads.length;
+  switchHead(heads[nextIdx].gameId);
+}
+
+function getControllerMode(liveBoard = null) {
+  if (!el.scrStart.hidden) return "start";
+  if (scrubTick != null) return "scrub";
+  const board =
+    liveBoard ||
+    (activeGameId ? projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs: Date.now() }) : null);
+  if (board && board.status === "Game Over") return "gameover";
+  if (board && board.status === "Paused") return "paused";
+  return "running";
+}
+
+function getScrubActionButtons() {
+  return [el.btnScrubResume, el.btnScrubLive, el.btnNewGame].filter(
+    (btn) => btn && !btn.hidden
+  );
+}
+
+function syncGamepadFocusUi(liveBoard = null) {
+  if (activeGpFocusEl) {
+    activeGpFocusEl.classList.remove("is-gp-focus");
+    activeGpFocusEl = null;
+  }
+  if (!gpConnected) return;
+
+  const mode = getControllerMode(liveBoard);
+  let target = null;
+
+  if (mode === "start") {
+    const items = [el.fieldGrid, el.fieldSpeed, el.btnStart];
+    gpStartIdx = Math.max(0, Math.min(gpStartIdx, items.length - 1));
+    target = items[gpStartIdx];
+  } else if (mode === "gameover") {
+    const items = [el.btnOverRewind, el.btnPlayAgain, el.btnChangeSetup];
+    gpOverIdx = Math.max(0, Math.min(gpOverIdx, items.length - 1));
+    target = items[gpOverIdx];
+  } else if (mode === "paused") {
+    const items = [el.btnOverlayResume, el.btnOverlayScrub].filter(Boolean);
+    gpPauseIdx = Math.max(0, Math.min(gpPauseIdx, Math.max(0, items.length - 1)));
+    target = items[gpPauseIdx] || null;
+  } else if (mode === "scrub") {
+    const headChips = el.scrubHeads ? [...el.scrubHeads.children] : [];
+    const actions = getScrubActionButtons();
+    if (gpScrubRow === 2 && headChips.length === 0) {
+      gpScrubRow = 1;
+    }
+    if (gpScrubRow === 0) {
+      target = el.scrubControls;
+    } else if (gpScrubRow === 1) {
+      gpScrubActionIdx = Math.max(0, Math.min(gpScrubActionIdx, Math.max(0, actions.length - 1)));
+      target = actions[gpScrubActionIdx] || null;
+    } else if (gpScrubRow === 2) {
+      gpScrubHeadIdx = Math.max(0, Math.min(gpScrubHeadIdx, Math.max(0, headChips.length - 1)));
+      target = headChips[gpScrubHeadIdx] || null;
+    }
+  }
+
+  if (target) {
+    target.classList.add("is-gp-focus");
+    activeGpFocusEl = target;
+  }
+}
+
+const gamepad = new GamepadController({
+  onConnectionChange({ connected, shortName }) {
+    gpConnected = connected;
+    if (el.gamepadBadge) {
+      el.gamepadBadge.textContent = connected ? `Controller: ${shortName}` : "No Controller";
+      el.gamepadBadge.classList.toggle("is-connected", connected);
+    }
+    syncGamepadFocusUi();
+  },
+  onSteer(dir) {
+    const mode = getControllerMode();
+    if (mode === "start") {
+      if (dir === "UP") {
+        gpStartIdx = (gpStartIdx + 2) % 3;
+      } else if (dir === "DOWN") {
+        gpStartIdx = (gpStartIdx + 1) % 3;
+      } else if (dir === "LEFT" || dir === "RIGHT") {
+        const delta = dir === "LEFT" ? -1 : 1;
+        if (gpStartIdx === 0) cycleSelect(el.inputGrid, delta);
+        else if (gpStartIdx === 1) cycleSelect(el.inputSpeed, delta);
+      }
+      syncGamepadFocusUi();
+      return;
+    }
+
+    if (mode === "gameover") {
+      if (dir === "LEFT" || dir === "UP") {
+        gpOverIdx = (gpOverIdx + 2) % 3;
+      } else if (dir === "RIGHT" || dir === "DOWN") {
+        gpOverIdx = (gpOverIdx + 1) % 3;
+      }
+      syncGamepadFocusUi();
+      return;
+    }
+
+    if (mode === "paused") {
+      gpPauseIdx = (gpPauseIdx + 1) % 2;
+      syncGamepadFocusUi();
+      return;
+    }
+
+    if (mode === "scrub") {
+      const headCount = el.scrubHeads ? el.scrubHeads.children.length : 0;
+      const maxRow = headCount > 0 ? 2 : 1;
+      if (dir === "UP") {
+        gpScrubRow = Math.max(0, gpScrubRow - 1);
+        syncGamepadFocusUi();
+      } else if (dir === "DOWN") {
+        gpScrubRow = Math.min(maxRow, gpScrubRow + 1);
+        syncGamepadFocusUi();
+      } else if (dir === "LEFT" || dir === "RIGHT") {
+        const delta = dir === "LEFT" ? -1 : 1;
+        if (gpScrubRow === 0) {
+          enterScrubMode(scrubTick + delta);
+        } else if (gpScrubRow === 1) {
+          const actions = getScrubActionButtons();
+          if (actions.length) {
+            gpScrubActionIdx = (gpScrubActionIdx + delta + actions.length) % actions.length;
+          }
+          syncGamepadFocusUi();
+        } else if (gpScrubRow === 2 && headCount > 0) {
+          gpScrubHeadIdx = (gpScrubHeadIdx + delta + headCount) % headCount;
+          syncGamepadFocusUi();
+        }
+      }
+      return;
+    }
+
+    if (mode === "running") {
+      handleSteer(dir);
+    }
+  },
+  onSteerRepeat(dir) {
+    if (getControllerMode() === "scrub" && gpScrubRow === 0 && (dir === "LEFT" || dir === "RIGHT")) {
+      enterScrubMode(scrubTick + (dir === "LEFT" ? -1 : 1));
+    }
+  },
+  onPrimary() {
+    const mode = getControllerMode();
+    if (mode === "start") {
+      startNewGame({
+        playerName: el.inputPlayer.value,
+        gridSize: el.inputGrid.value,
+        speed: el.inputSpeed.value,
+      });
+      return;
+    }
+    if (el.scrPlay.hidden || !activeGameId) return;
+
+    if (mode === "gameover") {
+      const items = [el.btnOverRewind, el.btnPlayAgain, el.btnChangeSetup];
+      const target = items[gpOverIdx] || el.btnPlayAgain;
+      if (target) target.click();
+      return;
+    }
+    if (mode === "paused") {
+      const items = [el.btnOverlayResume, el.btnOverlayScrub];
+      const target = items[gpPauseIdx] || el.btnOverlayResume;
+      if (target) target.click();
+      return;
+    }
+    if (mode === "scrub") {
+      if (gpScrubRow === 0) {
+        resumeFromScrub();
+      } else if (gpScrubRow === 1) {
+        const actions = getScrubActionButtons();
+        const target = actions[gpScrubActionIdx];
+        if (target && !target.disabled) target.click();
+      } else if (gpScrubRow === 2) {
+        const headChips = el.scrubHeads ? [...el.scrubHeads.children] : [];
+        const chip = headChips[gpScrubHeadIdx];
+        if (chip) chip.click();
+      }
+      return;
+    }
+
+    handlePauseToggle();
+  },
+  onSecondary() {
+    if (el.scrPlay.hidden || !activeGameId) return;
+    const nowMs = Date.now();
+    if (scrubTick != null) {
+      exitScrubMode(nowMs);
+      return;
+    }
+    const liveBoard = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs });
+    if (liveBoard && liveBoard.status === "Game Over") {
+      gpScrubRow = 0;
+      enterScrubMode(Math.max(0, liveBoard.tick - 1), nowMs);
+    }
+  },
+  onScrubStep(delta) {
+    if (el.scrPlay.hidden || !activeGameId) return;
+    const nowMs = Date.now();
+    const liveBoard = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs });
+    if (!liveBoard) return;
+    gpScrubRow = 0;
+    const base = scrubTick != null ? scrubTick : liveBoard.tick;
+    enterScrubMode(base + delta, nowMs);
+  },
+  onScrubOrCycleHead() {
+    if (el.scrPlay.hidden || !activeGameId) return;
+    const nowMs = Date.now();
+    if (scrubTick == null) {
+      const liveBoard = projectGameBoard(gameStore.getEvents(), activeGameId, { nowMs });
+      if (!liveBoard) return;
+      gpScrubRow = 0;
+      enterScrubMode(Math.max(0, liveBoard.tick - 1), nowMs);
+    } else {
+      cycleHistoryHead(1);
+    }
+  },
+  onSetup() {
+    if (!el.scrPlay.hidden) {
+      returnToSetup();
+    }
+  },
+  onToggleLog() {
+    if (el.toggleInspector) {
+      el.toggleInspector.click();
+    }
+  },
+  onCycleHead(delta) {
+    if (!el.scrPlay.hidden) {
+      cycleHistoryHead(delta);
+    }
+  },
+});
+
+renderLeaderboard();
+renderEventLog();
+gamepad.start();
+})();
+  </script>
+</body>
+</html>

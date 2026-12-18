@@ -1,0 +1,4287 @@
+[
+  {
+    "type": "BoardTitleSet",
+    "title": "Snake Game"
+  },
+  {
+    "type": "UserAdded",
+    "name": "Player"
+  },
+  {
+    "type": "UserAdded",
+    "name": "System"
+  },
+  {
+    "type": "ServiceAdded",
+    "name": "Game"
+  },
+  {
+    "type": "WorkflowAdded",
+    "goal": "Start a new game"
+  },
+  {
+    "type": "WorkflowAdded",
+    "goal": "Steer the snake"
+  },
+  {
+    "type": "WorkflowAdded",
+    "goal": "Spawn next food when apple is reached"
+  },
+  {
+    "type": "WorkflowAdded",
+    "goal": "Pause and resume game"
+  },
+  {
+    "type": "WorkflowAdded",
+    "goal": "View game over and leaderboard"
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 0,
+    "sliceType": "com",
+    "at": 1,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-start-screen",
+    "slc": 1,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Start Screen",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "children": [
+        {
+          "caption": "Player name",
+          "dataClass": "com-data",
+          "dataProp": "playerName",
+          "readonly": false,
+          "type": "text",
+          "value": "Ada"
+        },
+        {
+          "caption": "Grid size",
+          "dataClass": "com-data",
+          "dataProp": "gridSize",
+          "options": [
+            "5x5",
+            "15x15",
+            "20x20",
+            "25x25"
+          ],
+          "selected": "5x5",
+          "type": "dropdown"
+        },
+        {
+          "caption": "Speed",
+          "dataClass": "com-data",
+          "dataProp": "speed",
+          "options": [
+            "Slow",
+            "Normal",
+            "Fast"
+          ],
+          "selected": "Normal",
+          "type": "dropdown"
+        },
+        {
+          "align": "end",
+          "children": [
+            {
+              "dataClass": "com-data",
+              "text": "Start Game",
+              "type": "button"
+            }
+          ],
+          "type": "row"
+        }
+      ],
+      "legend": "New Snake Game",
+      "type": "area"
+    }
+  },
+  {
+    "type": "CardAdded",
+    "id": "com-start-game",
+    "slc": 1,
+    "band": "mba",
+    "lane": "",
+    "kind": "com",
+    "title": "Start Game",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "playerName",
+        "value": "Ada"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "speed",
+        "value": "Normal"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "evt-game-started",
+    "slc": 1,
+    "band": "lba",
+    "lane": "game",
+    "kind": "evt",
+    "title": "Game Started",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "playerName",
+        "value": "Ada"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "speed",
+        "value": "Normal"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 1,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "com",
+        "title": "Start Game",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "playerName",
+            "value": "Ada"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "playerName",
+            "value": "Ada"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 1,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "com",
+        "title": "Start Game",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-2"
+          },
+          {
+            "name": "playerName",
+            "value": ""
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "err",
+        "title": "Invalid Game Config",
+        "props": [
+          {
+            "name": "message",
+            "value": "Player name is required"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 0,
+    "sliceType": "rmo",
+    "at": 2,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 0,
+    "sliceType": "com",
+    "at": 3,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-food-spawn-todo",
+    "slc": 2,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Food Spawn TODO",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "occupiedCells",
+        "value": "(2,2);(1,2);(0,2)"
+      },
+      {
+        "name": "status",
+        "value": "Needs Food"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "pro-food-spawner-l",
+    "slc": 2,
+    "band": "uba",
+    "lane": "system",
+    "kind": "pro",
+    "title": "Food Spawner",
+    "props": [
+      {
+        "name": "foodX",
+        "value": "2"
+      },
+      {
+        "name": "foodY",
+        "value": "4"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "pro-food-spawner-r",
+    "slc": 3,
+    "band": "uba",
+    "lane": "system",
+    "kind": "pro",
+    "title": "Food Spawner",
+    "props": [
+      {
+        "name": "foodX",
+        "value": "2"
+      },
+      {
+        "name": "foodY",
+        "value": "4"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "com-spawn-food",
+    "slc": 3,
+    "band": "mba",
+    "lane": "",
+    "kind": "com",
+    "title": "Spawn Food",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "foodX",
+        "value": "2"
+      },
+      {
+        "name": "foodY",
+        "value": "4"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "evt-food-spawned",
+    "slc": 3,
+    "band": "lba",
+    "lane": "game",
+    "kind": "evt",
+    "title": "Food Spawned",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "foodX",
+        "value": "2"
+      },
+      {
+        "name": "foodY",
+        "value": "4"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-started",
+    "toId": "rmo-food-spawn-todo"
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 3,
+    "isEmd": false,
+    "rmoId": "rmo-food-spawn-todo",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Spawn Food",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "foodX",
+            "value": "2"
+          },
+          {
+            "name": "foodY",
+            "value": "4"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Food Spawned",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "foodX",
+            "value": "2"
+          },
+          {
+            "name": "foodY",
+            "value": "4"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "MapAdded",
+    "slc": 2,
+    "text": "Initial Occupied: gridSize → occupiedCells, status"
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 0,
+    "sliceType": "rmo",
+    "at": 4,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-food-spawn-todo-2",
+    "slc": 4,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Food Spawn TODO",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "foodX",
+        "value": "2"
+      },
+      {
+        "name": "foodY",
+        "value": "4"
+      },
+      {
+        "name": "status",
+        "value": "Spawned"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-food-spawned",
+    "toId": "rmo-food-spawn-todo-2"
+  },
+  {
+    "type": "MapAdded",
+    "slc": 4,
+    "text": "Spawn Completed: foodX, foodY → status"
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 0,
+    "sliceType": "rmo",
+    "at": 5,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-game-board",
+    "slc": 5,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Game Board",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "playerName",
+        "value": "Ada"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "tick",
+        "value": "0"
+      },
+      {
+        "name": "direction",
+        "value": "RIGHT"
+      },
+      {
+        "name": "body",
+        "value": "(2,2);(1,2);(0,2)"
+      },
+      {
+        "name": "length",
+        "value": "3"
+      },
+      {
+        "name": "food",
+        "value": "(2,4)"
+      },
+      {
+        "name": "score",
+        "value": "0"
+      },
+      {
+        "name": "status",
+        "value": "Running"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-started",
+    "toId": "rmo-game-board"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-food-spawned",
+    "toId": "rmo-game-board"
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-board",
+    "slc": 5,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Board",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "children": [
+        {
+          "caption": "Player:",
+          "dataClass": "rmo-data",
+          "dataProp": "playerName",
+          "text": "Ada",
+          "type": "label"
+        },
+        {
+          "caption": "Grid:",
+          "dataClass": "rmo-data",
+          "dataProp": "gridSize",
+          "text": "5x5",
+          "type": "label"
+        },
+        {
+          "caption": "Tick:",
+          "dataClass": "rmo-data",
+          "dataProp": "tick",
+          "text": "0",
+          "type": "label"
+        },
+        {
+          "caption": "Score:",
+          "dataClass": "rmo-data",
+          "dataProp": "score",
+          "text": "0",
+          "type": "label"
+        },
+        {
+          "caption": "Length:",
+          "dataClass": "rmo-data",
+          "dataProp": "length",
+          "text": "3",
+          "type": "label"
+        },
+        {
+          "caption": "Direction:",
+          "dataClass": "rmo-data",
+          "dataProp": "direction",
+          "text": "RIGHT",
+          "type": "label"
+        },
+        {
+          "caption": "Snake:",
+          "dataClass": "rmo-data",
+          "dataProp": "body",
+          "text": "(2,2);(1,2);(0,2)",
+          "type": "label"
+        },
+        {
+          "caption": "Apple:",
+          "dataClass": "rmo-data",
+          "dataProp": "food",
+          "text": "(2,4)",
+          "type": "label"
+        },
+        {
+          "caption": "Status:",
+          "dataClass": "rmo-data",
+          "dataProp": "status",
+          "text": "Running",
+          "type": "label"
+        }
+      ],
+      "legend": "Snake Board",
+      "type": "area"
+    }
+  },
+  {
+    "type": "MapAdded",
+    "slc": 5,
+    "text": "Initial Board: gridSize, speed, foodX, foodY → tick, direction, body, length, food, score, status"
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 1,
+    "sliceType": "err",
+    "at": 6,
+    "autoPlaceholder": true
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 1,
+    "sliceType": "nav",
+    "at": 7,
+    "autoPlaceholder": true
+  },
+  {
+    "type": "CardRenamed",
+    "cardId": "scr-screen",
+    "title": "Game Controls"
+  },
+  {
+    "type": "ScreenWireSet",
+    "cardId": "scr-screen",
+    "wire": {
+      "children": [
+        {
+          "caption": "Key pressed",
+          "dataClass": "com-data",
+          "dataProp": "requestedDirection",
+          "readonly": false,
+          "type": "text",
+          "value": "LEFT"
+        },
+        {
+          "align": "end",
+          "children": [
+            {
+              "dataClass": "com-data",
+              "text": "Turn Left",
+              "type": "button"
+            }
+          ],
+          "type": "row"
+        }
+      ],
+      "legend": "Controls",
+      "type": "area"
+    }
+  },
+  {
+    "type": "CardRenamed",
+    "cardId": "com-command",
+    "title": "Change Direction"
+  },
+  {
+    "type": "CardPropsSet",
+    "cardId": "com-command",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "tick",
+        "value": "0"
+      },
+      {
+        "name": "requestedDirection",
+        "value": "LEFT"
+      }
+    ]
+  },
+  {
+    "type": "CardRenamed",
+    "cardId": "err-error",
+    "title": "Reversal Not Allowed"
+  },
+  {
+    "type": "CardPropsSet",
+    "cardId": "err-error",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "tick",
+        "value": "0"
+      },
+      {
+        "name": "requestedDirection",
+        "value": "LEFT"
+      },
+      {
+        "name": "message",
+        "value": "Cannot reverse 180 degrees from RIGHT to LEFT"
+      }
+    ]
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 6,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Change Direction",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "0"
+          },
+          {
+            "name": "requestedDirection",
+            "value": "LEFT"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "err",
+        "title": "Reversal Not Allowed",
+        "props": [
+          {
+            "name": "message",
+            "value": "Cannot reverse 180 degrees from RIGHT to LEFT"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "CardRenamed",
+    "cardId": "scr-screen-2",
+    "title": "Game Controls"
+  },
+  {
+    "type": "ScreenWireSet",
+    "cardId": "scr-screen-2",
+    "wire": {
+      "children": [
+        {
+          "caption": "Error:",
+          "dataClass": "err-data",
+          "dataProp": "message",
+          "text": "Cannot reverse 180 degrees from RIGHT to LEFT",
+          "type": "label"
+        },
+        {
+          "caption": "Key pressed",
+          "readonly": false,
+          "type": "text",
+          "value": "LEFT"
+        }
+      ],
+      "legend": "Controls",
+      "type": "area"
+    }
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "err-error",
+    "toId": "scr-screen-2"
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 1,
+    "sliceType": "com",
+    "at": 8,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-controls",
+    "slc": 8,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Controls",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "children": [
+        {
+          "caption": "Key pressed",
+          "dataClass": "com-data",
+          "dataProp": "direction",
+          "readonly": false,
+          "type": "text",
+          "value": "DOWN"
+        },
+        {
+          "align": "end",
+          "children": [
+            {
+              "dataClass": "com-data",
+              "text": "Turn Down",
+              "type": "button"
+            }
+          ],
+          "type": "row"
+        }
+      ],
+      "legend": "Controls",
+      "type": "area"
+    }
+  },
+  {
+    "type": "CardAdded",
+    "id": "com-change-direction",
+    "slc": 8,
+    "band": "mba",
+    "lane": "",
+    "kind": "com",
+    "title": "Change Direction",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "tick",
+        "value": "0"
+      },
+      {
+        "name": "direction",
+        "value": "DOWN"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "evt-direction-changed",
+    "slc": 8,
+    "band": "lba",
+    "lane": "game",
+    "kind": "evt",
+    "title": "Direction Changed",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "tick",
+        "value": "0"
+      },
+      {
+        "name": "direction",
+        "value": "DOWN"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 8,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Change Direction",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "0"
+          },
+          {
+            "name": "direction",
+            "value": "DOWN"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Direction Changed",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "0"
+          },
+          {
+            "name": "direction",
+            "value": "DOWN"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 1,
+    "sliceType": "rmo",
+    "at": 9,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-game-board-2",
+    "slc": 9,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Game Board",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "playerName",
+        "value": "Ada"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "tick",
+        "value": "0"
+      },
+      {
+        "name": "direction",
+        "value": "DOWN"
+      },
+      {
+        "name": "body",
+        "value": "(2,2);(1,2);(0,2)"
+      },
+      {
+        "name": "length",
+        "value": "3"
+      },
+      {
+        "name": "food",
+        "value": "(2,4)"
+      },
+      {
+        "name": "score",
+        "value": "0"
+      },
+      {
+        "name": "status",
+        "value": "Running"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-direction-changed",
+    "toId": "rmo-game-board-2"
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-board-2",
+    "slc": 9,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Board",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "children": [
+        {
+          "caption": "Player:",
+          "dataClass": "rmo-data",
+          "dataProp": "playerName",
+          "text": "Ada",
+          "type": "label"
+        },
+        {
+          "caption": "Grid:",
+          "dataClass": "rmo-data",
+          "dataProp": "gridSize",
+          "text": "5x5",
+          "type": "label"
+        },
+        {
+          "caption": "Tick:",
+          "dataClass": "rmo-data",
+          "dataProp": "tick",
+          "text": "0",
+          "type": "label"
+        },
+        {
+          "caption": "Score:",
+          "dataClass": "rmo-data",
+          "dataProp": "score",
+          "text": "0",
+          "type": "label"
+        },
+        {
+          "caption": "Length:",
+          "dataClass": "rmo-data",
+          "dataProp": "length",
+          "text": "3",
+          "type": "label"
+        },
+        {
+          "caption": "Direction:",
+          "dataClass": "rmo-data",
+          "dataProp": "direction",
+          "text": "DOWN",
+          "type": "label"
+        },
+        {
+          "caption": "Snake:",
+          "dataClass": "rmo-data",
+          "dataProp": "body",
+          "text": "(2,2);(1,2);(0,2)",
+          "type": "label"
+        },
+        {
+          "caption": "Apple:",
+          "dataClass": "rmo-data",
+          "dataProp": "food",
+          "text": "(2,4)",
+          "type": "label"
+        },
+        {
+          "caption": "Status:",
+          "dataClass": "rmo-data",
+          "dataProp": "status",
+          "text": "Running",
+          "type": "label"
+        }
+      ],
+      "legend": "Snake Board",
+      "type": "area"
+    }
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 2,
+    "sliceType": "rmo",
+    "at": 10,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 2,
+    "sliceType": "com",
+    "at": 11,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-food-spawn-todo-3",
+    "slc": 10,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Food Spawn TODO",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "occupiedCells",
+        "value": "(2,4);(2,3);(2,2);(1,2)"
+      },
+      {
+        "name": "status",
+        "value": "Needs Food"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "pro-food-spawner-l-2",
+    "slc": 10,
+    "band": "uba",
+    "lane": "system",
+    "kind": "pro",
+    "title": "Food Spawner",
+    "props": [
+      {
+        "name": "foodX",
+        "value": "4"
+      },
+      {
+        "name": "foodY",
+        "value": "1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "pro-food-spawner-r-2",
+    "slc": 11,
+    "band": "uba",
+    "lane": "system",
+    "kind": "pro",
+    "title": "Food Spawner",
+    "props": [
+      {
+        "name": "foodX",
+        "value": "4"
+      },
+      {
+        "name": "foodY",
+        "value": "1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "com-spawn-food-2",
+    "slc": 11,
+    "band": "mba",
+    "lane": "",
+    "kind": "com",
+    "title": "Spawn Food",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "foodX",
+        "value": "4"
+      },
+      {
+        "name": "foodY",
+        "value": "1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "evt-food-spawned-2",
+    "slc": 11,
+    "band": "lba",
+    "lane": "game",
+    "kind": "evt",
+    "title": "Food Spawned",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "foodX",
+        "value": "4"
+      },
+      {
+        "name": "foodY",
+        "value": "1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-started",
+    "toId": "rmo-food-spawn-todo-3"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-food-spawned",
+    "toId": "rmo-food-spawn-todo-3"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-direction-changed",
+    "toId": "rmo-food-spawn-todo-3"
+  },
+  {
+    "type": "MapAdded",
+    "slc": 10,
+    "text": "Detect Consumption: tick, direction → occupiedCells, status"
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 10,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "rmo",
+        "title": "Food Spawn TODO",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "occupiedCells",
+            "value": "(2,2);(1,2);(0,2)"
+          },
+          {
+            "name": "status",
+            "value": "Spawned"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Food Spawned",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "foodX",
+            "value": "2"
+          },
+          {
+            "name": "foodY",
+            "value": "4"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "rmo",
+        "title": "Food Spawn TODO",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "occupiedCells",
+            "value": "(2,2);(1,2);(0,2)"
+          },
+          {
+            "name": "status",
+            "value": "Spawned"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Direction Changed",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "0"
+          },
+          {
+            "name": "direction",
+            "value": "DOWN"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "rmo",
+        "title": "Food Spawn TODO",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "occupiedCells",
+            "value": "(2,4);(2,3);(2,2);(1,2)"
+          },
+          {
+            "name": "status",
+            "value": "Needs Food"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 2,
+    "sliceType": "rmo",
+    "at": 12,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-food-spawn-todo-4",
+    "slc": 12,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Food Spawn TODO",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "foodX",
+        "value": "4"
+      },
+      {
+        "name": "foodY",
+        "value": "1"
+      },
+      {
+        "name": "status",
+        "value": "Spawned"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-food-spawned-2",
+    "toId": "rmo-food-spawn-todo-4"
+  },
+  {
+    "type": "MapAdded",
+    "slc": 12,
+    "text": "Spawn Completed: foodX, foodY → status"
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 2,
+    "sliceType": "rmo",
+    "at": 13,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-game-board-3",
+    "slc": 13,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Game Board",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "playerName",
+        "value": "Ada"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "tick",
+        "value": "2"
+      },
+      {
+        "name": "direction",
+        "value": "DOWN"
+      },
+      {
+        "name": "body",
+        "value": "(2,4);(2,3);(2,2);(1,2)"
+      },
+      {
+        "name": "length",
+        "value": "4"
+      },
+      {
+        "name": "food",
+        "value": "(4,1)"
+      },
+      {
+        "name": "score",
+        "value": "10"
+      },
+      {
+        "name": "status",
+        "value": "Running"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-food-spawned-2",
+    "toId": "rmo-game-board-3"
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-board-3",
+    "slc": 13,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Board",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "children": [
+        {
+          "caption": "Player:",
+          "dataClass": "rmo-data",
+          "dataProp": "playerName",
+          "text": "Ada",
+          "type": "label"
+        },
+        {
+          "caption": "Grid:",
+          "dataClass": "rmo-data",
+          "dataProp": "gridSize",
+          "text": "5x5",
+          "type": "label"
+        },
+        {
+          "caption": "Tick:",
+          "dataClass": "rmo-data",
+          "dataProp": "tick",
+          "text": "2",
+          "type": "label"
+        },
+        {
+          "caption": "Score:",
+          "dataClass": "rmo-data",
+          "dataProp": "score",
+          "text": "10",
+          "type": "label"
+        },
+        {
+          "caption": "Length:",
+          "dataClass": "rmo-data",
+          "dataProp": "length",
+          "text": "4",
+          "type": "label"
+        },
+        {
+          "caption": "Direction:",
+          "dataClass": "rmo-data",
+          "dataProp": "direction",
+          "text": "DOWN",
+          "type": "label"
+        },
+        {
+          "caption": "Snake:",
+          "dataClass": "rmo-data",
+          "dataProp": "body",
+          "text": "(2,4);(2,3);(2,2);(1,2)",
+          "type": "label"
+        },
+        {
+          "caption": "Apple:",
+          "dataClass": "rmo-data",
+          "dataProp": "food",
+          "text": "(4,1)",
+          "type": "label"
+        },
+        {
+          "caption": "Status:",
+          "dataClass": "rmo-data",
+          "dataProp": "status",
+          "text": "Running",
+          "type": "label"
+        }
+      ],
+      "legend": "Snake Board",
+      "type": "area"
+    }
+  },
+  {
+    "type": "MapAdded",
+    "slc": 13,
+    "text": "Derive Growth & Food: foodX, foodY → tick, body, length, score, food"
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 13,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "rmo",
+        "title": "Game Board",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "0"
+          },
+          {
+            "name": "direction",
+            "value": "DOWN"
+          },
+          {
+            "name": "body",
+            "value": "(2,2);(1,2);(0,2)"
+          },
+          {
+            "name": "length",
+            "value": "3"
+          },
+          {
+            "name": "food",
+            "value": "(2,4)"
+          },
+          {
+            "name": "score",
+            "value": "0"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Food Spawned",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "foodX",
+            "value": "4"
+          },
+          {
+            "name": "foodY",
+            "value": "1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "rmo",
+        "title": "Game Board",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "2"
+          },
+          {
+            "name": "direction",
+            "value": "DOWN"
+          },
+          {
+            "name": "body",
+            "value": "(2,4);(2,3);(2,2);(1,2)"
+          },
+          {
+            "name": "length",
+            "value": "4"
+          },
+          {
+            "name": "food",
+            "value": "(4,1)"
+          },
+          {
+            "name": "score",
+            "value": "10"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 3,
+    "sliceType": "com",
+    "at": 14,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-controls-2",
+    "slc": 14,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Controls",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "children": [
+        {
+          "align": "end",
+          "children": [
+            {
+              "dataClass": "com-data",
+              "text": "Pause",
+              "type": "button"
+            }
+          ],
+          "type": "row"
+        }
+      ],
+      "legend": "Controls",
+      "type": "area"
+    }
+  },
+  {
+    "type": "CardAdded",
+    "id": "com-pause-game",
+    "slc": 14,
+    "band": "mba",
+    "lane": "",
+    "kind": "com",
+    "title": "Pause Game",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "tick",
+        "value": "2"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "evt-game-paused",
+    "slc": 14,
+    "band": "lba",
+    "lane": "game",
+    "kind": "evt",
+    "title": "Game Paused",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "tick",
+        "value": "2"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 14,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Pause Game",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "2"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Game Paused",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "2"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 14,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Direction Changed",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "0"
+          },
+          {
+            "name": "direction",
+            "value": "DOWN"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Pause Game",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "3"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "err",
+        "title": "Game Not Running",
+        "props": [
+          {
+            "name": "message",
+            "value": "Cannot pause after Game Over"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 3,
+    "sliceType": "rmo",
+    "at": 15,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-game-board-4",
+    "slc": 15,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Game Board",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "playerName",
+        "value": "Ada"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "tick",
+        "value": "2"
+      },
+      {
+        "name": "direction",
+        "value": "DOWN"
+      },
+      {
+        "name": "body",
+        "value": "(2,4);(2,3);(2,2);(1,2)"
+      },
+      {
+        "name": "length",
+        "value": "4"
+      },
+      {
+        "name": "food",
+        "value": "(4,1)"
+      },
+      {
+        "name": "score",
+        "value": "10"
+      },
+      {
+        "name": "status",
+        "value": "Paused"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-paused",
+    "toId": "rmo-game-board-4"
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-board-4",
+    "slc": 15,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Board",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "children": [
+        {
+          "caption": "Player:",
+          "dataClass": "rmo-data",
+          "dataProp": "playerName",
+          "text": "Ada",
+          "type": "label"
+        },
+        {
+          "caption": "Grid:",
+          "dataClass": "rmo-data",
+          "dataProp": "gridSize",
+          "text": "5x5",
+          "type": "label"
+        },
+        {
+          "caption": "Tick:",
+          "dataClass": "rmo-data",
+          "dataProp": "tick",
+          "text": "2",
+          "type": "label"
+        },
+        {
+          "caption": "Score:",
+          "dataClass": "rmo-data",
+          "dataProp": "score",
+          "text": "10",
+          "type": "label"
+        },
+        {
+          "caption": "Length:",
+          "dataClass": "rmo-data",
+          "dataProp": "length",
+          "text": "4",
+          "type": "label"
+        },
+        {
+          "caption": "Direction:",
+          "dataClass": "rmo-data",
+          "dataProp": "direction",
+          "text": "DOWN",
+          "type": "label"
+        },
+        {
+          "caption": "Snake:",
+          "dataClass": "rmo-data",
+          "dataProp": "body",
+          "text": "(2,4);(2,3);(2,2);(1,2)",
+          "type": "label"
+        },
+        {
+          "caption": "Apple:",
+          "dataClass": "rmo-data",
+          "dataProp": "food",
+          "text": "(4,1)",
+          "type": "label"
+        },
+        {
+          "caption": "Status:",
+          "dataClass": "rmo-data",
+          "dataProp": "status",
+          "text": "Paused",
+          "type": "label"
+        }
+      ],
+      "legend": "Snake Board",
+      "type": "area"
+    }
+  },
+  {
+    "type": "MapAdded",
+    "slc": 15,
+    "text": "Pause State: tick → status"
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 3,
+    "sliceType": "com",
+    "at": 16,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-controls-3",
+    "slc": 16,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Controls",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "children": [
+        {
+          "align": "end",
+          "children": [
+            {
+              "dataClass": "com-data",
+              "text": "Resume",
+              "type": "button"
+            }
+          ],
+          "type": "row"
+        }
+      ],
+      "legend": "Controls",
+      "type": "area"
+    }
+  },
+  {
+    "type": "CardAdded",
+    "id": "com-resume-game",
+    "slc": 16,
+    "band": "mba",
+    "lane": "",
+    "kind": "com",
+    "title": "Resume Game",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "evt-game-resumed",
+    "slc": 16,
+    "band": "lba",
+    "lane": "game",
+    "kind": "evt",
+    "title": "Game Resumed",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 16,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Paused",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "2"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Resume Game",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Game Resumed",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 3,
+    "sliceType": "rmo",
+    "at": 17,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-game-board-5",
+    "slc": 17,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Game Board",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "playerName",
+        "value": "Ada"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "tick",
+        "value": "2"
+      },
+      {
+        "name": "direction",
+        "value": "DOWN"
+      },
+      {
+        "name": "body",
+        "value": "(2,4);(2,3);(2,2);(1,2)"
+      },
+      {
+        "name": "length",
+        "value": "4"
+      },
+      {
+        "name": "food",
+        "value": "(4,1)"
+      },
+      {
+        "name": "score",
+        "value": "10"
+      },
+      {
+        "name": "status",
+        "value": "Running"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-resumed",
+    "toId": "rmo-game-board-5"
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-board-5",
+    "slc": 17,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Board",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "children": [
+        {
+          "caption": "Player:",
+          "dataClass": "rmo-data",
+          "dataProp": "playerName",
+          "text": "Ada",
+          "type": "label"
+        },
+        {
+          "caption": "Grid:",
+          "dataClass": "rmo-data",
+          "dataProp": "gridSize",
+          "text": "5x5",
+          "type": "label"
+        },
+        {
+          "caption": "Tick:",
+          "dataClass": "rmo-data",
+          "dataProp": "tick",
+          "text": "2",
+          "type": "label"
+        },
+        {
+          "caption": "Score:",
+          "dataClass": "rmo-data",
+          "dataProp": "score",
+          "text": "10",
+          "type": "label"
+        },
+        {
+          "caption": "Length:",
+          "dataClass": "rmo-data",
+          "dataProp": "length",
+          "text": "4",
+          "type": "label"
+        },
+        {
+          "caption": "Direction:",
+          "dataClass": "rmo-data",
+          "dataProp": "direction",
+          "text": "DOWN",
+          "type": "label"
+        },
+        {
+          "caption": "Snake:",
+          "dataClass": "rmo-data",
+          "dataProp": "body",
+          "text": "(2,4);(2,3);(2,2);(1,2)",
+          "type": "label"
+        },
+        {
+          "caption": "Apple:",
+          "dataClass": "rmo-data",
+          "dataProp": "food",
+          "text": "(4,1)",
+          "type": "label"
+        },
+        {
+          "caption": "Status:",
+          "dataClass": "rmo-data",
+          "dataProp": "status",
+          "text": "Running",
+          "type": "label"
+        }
+      ],
+      "legend": "Snake Board",
+      "type": "area"
+    }
+  },
+  {
+    "type": "MapAdded",
+    "slc": 17,
+    "text": "Resume State: gameId → status"
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 4,
+    "sliceType": "rmo",
+    "at": 18,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-game-board-6",
+    "slc": 18,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Game Board",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "playerName",
+        "value": "Ada"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "tick",
+        "value": "3"
+      },
+      {
+        "name": "direction",
+        "value": "DOWN"
+      },
+      {
+        "name": "body",
+        "value": "(2,4);(2,3);(2,2);(1,2)"
+      },
+      {
+        "name": "length",
+        "value": "4"
+      },
+      {
+        "name": "food",
+        "value": "(4,1)"
+      },
+      {
+        "name": "score",
+        "value": "10"
+      },
+      {
+        "name": "status",
+        "value": "Game Over"
+      },
+      {
+        "name": "reason",
+        "value": "Hit Wall"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-resumed",
+    "toId": "rmo-game-board-6"
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-over",
+    "slc": 18,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Over",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "children": [
+        {
+          "caption": "Player:",
+          "dataClass": "rmo-data",
+          "dataProp": "playerName",
+          "text": "Ada",
+          "type": "label"
+        },
+        {
+          "caption": "Final score:",
+          "dataClass": "rmo-data",
+          "dataProp": "score",
+          "text": "10",
+          "type": "label"
+        },
+        {
+          "caption": "Cause:",
+          "dataClass": "rmo-data",
+          "dataProp": "reason",
+          "text": "Hit Wall",
+          "type": "label"
+        },
+        {
+          "caption": "Status:",
+          "dataClass": "rmo-data",
+          "dataProp": "status",
+          "text": "Game Over",
+          "type": "label"
+        },
+        {
+          "align": "end",
+          "children": [
+            {
+              "text": "Play Again",
+              "type": "button"
+            }
+          ],
+          "type": "row"
+        }
+      ],
+      "legend": "Game Over",
+      "type": "area"
+    }
+  },
+  {
+    "type": "MapAdded",
+    "slc": 18,
+    "text": "Derive Collision: gameId → tick, status, reason"
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 18,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "rmo",
+        "title": "Game Board",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "2"
+          },
+          {
+            "name": "direction",
+            "value": "DOWN"
+          },
+          {
+            "name": "body",
+            "value": "(2,4);(2,3);(2,2);(1,2)"
+          },
+          {
+            "name": "score",
+            "value": "10"
+          },
+          {
+            "name": "status",
+            "value": "Running"
+          },
+          {
+            "name": "reason",
+            "value": ""
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Game Resumed",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "rmo",
+        "title": "Game Board",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "3"
+          },
+          {
+            "name": "direction",
+            "value": "DOWN"
+          },
+          {
+            "name": "body",
+            "value": "(2,4);(2,3);(2,2);(1,2)"
+          },
+          {
+            "name": "score",
+            "value": "10"
+          },
+          {
+            "name": "status",
+            "value": "Game Over"
+          },
+          {
+            "name": "reason",
+            "value": "Hit Wall"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 18,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "rmo",
+        "title": "Game Board",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-3"
+          },
+          {
+            "name": "tick",
+            "value": "4"
+          },
+          {
+            "name": "direction",
+            "value": "LEFT"
+          },
+          {
+            "name": "body",
+            "value": "(3,3);(4,3);(4,2);(3,2);(2,2)"
+          },
+          {
+            "name": "score",
+            "value": "20"
+          },
+          {
+            "name": "status",
+            "value": "Running"
+          },
+          {
+            "name": "reason",
+            "value": ""
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Direction Changed",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-3"
+          },
+          {
+            "name": "tick",
+            "value": "4"
+          },
+          {
+            "name": "direction",
+            "value": "UP"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "rmo",
+        "title": "Game Board",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-3"
+          },
+          {
+            "name": "tick",
+            "value": "5"
+          },
+          {
+            "name": "direction",
+            "value": "UP"
+          },
+          {
+            "name": "body",
+            "value": "(3,3);(4,3);(4,2);(3,2);(2,2)"
+          },
+          {
+            "name": "score",
+            "value": "20"
+          },
+          {
+            "name": "status",
+            "value": "Game Over"
+          },
+          {
+            "name": "reason",
+            "value": "Hit Self"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 4,
+    "sliceType": "rmo",
+    "at": 19,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-leaderboard",
+    "slc": 19,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Leaderboard",
+    "props": [],
+    "collections": [
+      {
+        "caption": "Leaderboard",
+        "headers": [
+          "playerName",
+          "score",
+          "gridSize"
+        ],
+        "rows": [
+          [
+            "Ada",
+            "10",
+            "5x5"
+          ]
+        ]
+      },
+      {
+        "caption": "lookups",
+        "headers": [
+          "gameId",
+          "playerName",
+          "gridSize",
+          "score"
+        ],
+        "rows": [
+          [
+            "G-1",
+            "Ada",
+            "5x5",
+            "10"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-started",
+    "toId": "rmo-leaderboard"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-food-spawned",
+    "toId": "rmo-leaderboard"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-direction-changed",
+    "toId": "rmo-leaderboard"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-food-spawned-2",
+    "toId": "rmo-leaderboard"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-resumed",
+    "toId": "rmo-leaderboard"
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-leaderboard",
+    "slc": 19,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Leaderboard",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "children": [
+        {
+          "headers": [
+            "Player",
+            "Score",
+            "Grid"
+          ],
+          "rows": [
+            [
+              {
+                "dataClass": "rmo-data",
+                "dataProp": "playerName",
+                "text": "Ada"
+              },
+              {
+                "dataClass": "rmo-data",
+                "dataProp": "score",
+                "text": "10"
+              },
+              {
+                "dataClass": "rmo-data",
+                "dataProp": "gridSize",
+                "text": "5x5"
+              }
+            ]
+          ],
+          "type": "table"
+        },
+        {
+          "align": "end",
+          "children": [
+            {
+              "text": "Play Again",
+              "type": "button"
+            }
+          ],
+          "type": "row"
+        }
+      ],
+      "legend": "High Scores",
+      "type": "area"
+    }
+  },
+  {
+    "type": "MapAdded",
+    "slc": 19,
+    "text": "Derive Ledger: gridSize, foodX, foodY, direction → score"
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 19,
+    "isEmd": true,
+    "rmoId": "rmo-leaderboard",
+    "cards": [
+      {
+        "kind": "rmo",
+        "title": "Leaderboard",
+        "props": [],
+        "collections": [
+          {
+            "caption": "Leaderboard",
+            "headers": [
+              "playerName",
+              "score",
+              "gridSize"
+            ],
+            "rows": []
+          },
+          {
+            "caption": "lookups",
+            "headers": [
+              "gameId",
+              "playerName",
+              "gridSize",
+              "score"
+            ],
+            "rows": []
+          }
+        ]
+      },
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "playerName",
+            "value": "Ada"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "rmo",
+        "title": "Leaderboard",
+        "props": [],
+        "collections": [
+          {
+            "caption": "Leaderboard",
+            "headers": [
+              "playerName",
+              "score",
+              "gridSize"
+            ],
+            "rows": []
+          },
+          {
+            "caption": "lookups",
+            "headers": [
+              "gameId",
+              "playerName",
+              "gridSize",
+              "score"
+            ],
+            "rows": [
+              [
+                "G-1",
+                "Ada",
+                "5x5",
+                "0"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "evt",
+        "title": "Food Spawned",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "foodX",
+            "value": "2"
+          },
+          {
+            "name": "foodY",
+            "value": "4"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Direction Changed",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "0"
+          },
+          {
+            "name": "direction",
+            "value": "DOWN"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Food Spawned",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "foodX",
+            "value": "4"
+          },
+          {
+            "name": "foodY",
+            "value": "1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "rmo",
+        "title": "Leaderboard",
+        "props": [],
+        "collections": [
+          {
+            "caption": "Leaderboard",
+            "headers": [
+              "playerName",
+              "score",
+              "gridSize"
+            ],
+            "rows": []
+          },
+          {
+            "caption": "lookups",
+            "headers": [
+              "gameId",
+              "playerName",
+              "gridSize",
+              "score"
+            ],
+            "rows": [
+              [
+                "G-1",
+                "Ada",
+                "5x5",
+                "10"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "evt",
+        "title": "Game Resumed",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "rmo",
+        "title": "Leaderboard",
+        "props": [],
+        "collections": [
+          {
+            "caption": "Leaderboard",
+            "headers": [
+              "playerName",
+              "score",
+              "gridSize"
+            ],
+            "rows": [
+              [
+                "Ada",
+                "10",
+                "5x5"
+              ]
+            ]
+          },
+          {
+            "caption": "lookups",
+            "headers": [
+              "gameId",
+              "playerName",
+              "gridSize",
+              "score"
+            ],
+            "rows": [
+              [
+                "G-1",
+                "Ada",
+                "5x5",
+                "10"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 19,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "rmo",
+        "title": "Leaderboard",
+        "props": [],
+        "collections": [
+          {
+            "caption": "Leaderboard",
+            "headers": [
+              "playerName",
+              "score",
+              "gridSize"
+            ],
+            "rows": [
+              [
+                "Ada",
+                "10",
+                "5x5"
+              ]
+            ]
+          },
+          {
+            "caption": "lookups",
+            "headers": [
+              "gameId",
+              "playerName",
+              "gridSize",
+              "score"
+            ],
+            "rows": [
+              [
+                "G-1",
+                "Ada",
+                "5x5",
+                "10"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-2"
+          },
+          {
+            "name": "playerName",
+            "value": "Bob"
+          },
+          {
+            "name": "gridSize",
+            "value": "20x20"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Food Spawned",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-2"
+          },
+          {
+            "name": "foodX",
+            "value": "12"
+          },
+          {
+            "name": "foodY",
+            "value": "10"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Food Spawned",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-2"
+          },
+          {
+            "name": "foodX",
+            "value": "14"
+          },
+          {
+            "name": "foodY",
+            "value": "10"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Food Spawned",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-2"
+          },
+          {
+            "name": "foodX",
+            "value": "16"
+          },
+          {
+            "name": "foodY",
+            "value": "10"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "rmo",
+        "title": "Leaderboard",
+        "props": [],
+        "collections": [
+          {
+            "caption": "Leaderboard",
+            "headers": [
+              "playerName",
+              "score",
+              "gridSize"
+            ],
+            "rows": [
+              [
+                "Bob",
+                "20",
+                "20x20"
+              ],
+              [
+                "Ada",
+                "10",
+                "5x5"
+              ]
+            ]
+          },
+          {
+            "caption": "lookups",
+            "headers": [
+              "gameId",
+              "playerName",
+              "gridSize",
+              "score"
+            ],
+            "rows": [
+              [
+                "G-1",
+                "Ada",
+                "5x5",
+                "10"
+              ],
+              [
+                "G-2",
+                "Bob",
+                "20x20",
+                "20"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "WorkflowRenamed",
+    "wflIndex": 3,
+    "goal": "Pause, resume, and rewind game"
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 3,
+    "sliceType": "com",
+    "at": 18,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-controls-4",
+    "slc": 18,
+    "band": "uba",
+    "lane": "Player",
+    "kind": "scr",
+    "title": "Game Controls",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "type": "col",
+      "children": [
+        {
+          "type": "text",
+          "caption": "Target tick",
+          "value": "1",
+          "dataProp": "toTick",
+          "dataClass": "com-data",
+          "readonly": false
+        },
+        {
+          "type": "row",
+          "align": "end",
+          "children": [
+            {
+              "type": "button",
+              "text": "Rewind Game"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "type": "CardAdded",
+    "id": "com-rewind-game",
+    "slc": 18,
+    "band": "mba",
+    "lane": "",
+    "kind": "com",
+    "title": "Rewind Game",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "toTick",
+        "value": "1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "evt-game-rewound",
+    "slc": 18,
+    "band": "lba",
+    "lane": "Game",
+    "kind": "evt",
+    "title": "Game Rewound",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "toTick",
+        "value": "1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 18,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Rewind Game",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "toTick",
+            "value": "1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Game Rewound",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "toTick",
+            "value": "1"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 18,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Rewind Game",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "toTick",
+            "value": "-1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "err",
+        "title": "Invalid Rewind Tick",
+        "props": [
+          {
+            "name": "message",
+            "value": "Rewind tick must be a non-negative integer"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "SliceRemoved",
+    "slc": 18
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 3,
+    "sliceType": "com",
+    "at": 18,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-controls-4",
+    "slc": 18,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Controls",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "type": "col",
+      "children": [
+        {
+          "type": "text",
+          "caption": "Target tick",
+          "value": "1",
+          "dataProp": "toTick",
+          "dataClass": "com-data",
+          "readonly": false
+        },
+        {
+          "type": "row",
+          "align": "end",
+          "children": [
+            {
+              "type": "button",
+              "text": "Rewind Game"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "type": "CardAdded",
+    "id": "com-rewind-game",
+    "slc": 18,
+    "band": "mba",
+    "lane": "",
+    "kind": "com",
+    "title": "Rewind Game",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "toTick",
+        "value": "1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "evt-game-rewound",
+    "slc": 18,
+    "band": "lba",
+    "lane": "game",
+    "kind": "evt",
+    "title": "Game Rewound",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "toTick",
+        "value": "1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 18,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Rewind Game",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "toTick",
+            "value": "1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Game Rewound",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "toTick",
+            "value": "1"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 18,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Rewind Game",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "toTick",
+            "value": "-1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "err",
+        "title": "Invalid Rewind Tick",
+        "props": [
+          {
+            "name": "message",
+            "value": "Rewind tick must be a non-negative integer"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 3,
+    "sliceType": "rmo",
+    "at": 19,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-game-board-7",
+    "slc": 19,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Game Board",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-1"
+      },
+      {
+        "name": "playerName",
+        "value": "Ada"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "tick",
+        "value": "1"
+      },
+      {
+        "name": "direction",
+        "value": "DOWN"
+      },
+      {
+        "name": "body",
+        "value": "(2,3);(2,2);(1,2)"
+      },
+      {
+        "name": "length",
+        "value": "3"
+      },
+      {
+        "name": "food",
+        "value": "(2,4)"
+      },
+      {
+        "name": "score",
+        "value": "0"
+      },
+      {
+        "name": "status",
+        "value": "Running"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-started",
+    "toId": "rmo-game-board-7"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-food-spawned",
+    "toId": "rmo-game-board-7"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-direction-changed",
+    "toId": "rmo-game-board-7"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-rewound",
+    "toId": "rmo-game-board-7"
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-board-6",
+    "slc": 19,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Board",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "type": "col",
+      "children": [
+        {
+          "type": "label",
+          "caption": "playerName:",
+          "text": "Ada",
+          "dataProp": "playerName",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "gridSize:",
+          "text": "5x5",
+          "dataProp": "gridSize",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "tick:",
+          "text": "1",
+          "dataProp": "tick",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "score:",
+          "text": "0",
+          "dataProp": "score",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "length:",
+          "text": "3",
+          "dataProp": "length",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "direction:",
+          "text": "DOWN",
+          "dataProp": "direction",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "body:",
+          "text": "(2,3);(2,2);(1,2)",
+          "dataProp": "body",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "food:",
+          "text": "(2,4)",
+          "dataProp": "food",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "status:",
+          "text": "Running",
+          "dataProp": "status",
+          "dataClass": "rmo-data"
+        }
+      ]
+    }
+  },
+  {
+    "type": "MapAdded",
+    "slc": 19,
+    "text": "Rewind Timeline: toTick, foodX, foodY, direction → tick, body, length, food, score, status"
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 19,
+    "isEmd": false,
+    "rmoId": "rmo-game-board-7",
+    "cards": [
+      {
+        "kind": "rmo",
+        "title": "Game Board",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "3"
+          },
+          {
+            "name": "status",
+            "value": "Game Over"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Game Rewound",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "toTick",
+            "value": "1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "rmo",
+        "title": "Game Board",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "1"
+          },
+          {
+            "name": "body",
+            "value": "(2,3);(2,2);(1,2)"
+          },
+          {
+            "name": "score",
+            "value": "0"
+          },
+          {
+            "name": "status",
+            "value": "Running"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-rewound",
+    "toId": "rmo-game-board-6"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-rewound",
+    "toId": "rmo-leaderboard"
+  },
+  {
+    "type": "WorkflowRenamed",
+    "wflIndex": 3,
+    "goal": "Pause, resume, and branch game"
+  },
+  {
+    "type": "SliceRemoved",
+    "slc": 19
+  },
+  {
+    "type": "SliceRemoved",
+    "slc": 18
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 3,
+    "sliceType": "com",
+    "at": 18,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-controls-4",
+    "slc": 18,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Controls",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "type": "col",
+      "children": [
+        {
+          "type": "text",
+          "caption": "Parent game",
+          "value": "G-1",
+          "dataProp": "parentGameId",
+          "dataClass": "com-data",
+          "readonly": false
+        },
+        {
+          "type": "text",
+          "caption": "Branch tick",
+          "value": "1",
+          "dataProp": "branchTick",
+          "dataClass": "com-data",
+          "readonly": false
+        },
+        {
+          "type": "row",
+          "align": "end",
+          "children": [
+            {
+              "type": "button",
+              "text": "Branch Game"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "type": "CardAdded",
+    "id": "com-branch-game",
+    "slc": 18,
+    "band": "mba",
+    "lane": "",
+    "kind": "com",
+    "title": "Branch Game",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-2"
+      },
+      {
+        "name": "parentGameId",
+        "value": "G-1"
+      },
+      {
+        "name": "branchTick",
+        "value": "1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "CardAdded",
+    "id": "evt-game-branched",
+    "slc": 18,
+    "band": "lba",
+    "lane": "game",
+    "kind": "evt",
+    "title": "Game Branched",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-2"
+      },
+      {
+        "name": "parentGameId",
+        "value": "G-1"
+      },
+      {
+        "name": "branchTick",
+        "value": "1"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 18,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Branch Game",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-2"
+          },
+          {
+            "name": "parentGameId",
+            "value": "G-1"
+          },
+          {
+            "name": "branchTick",
+            "value": "1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Game Branched",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-2"
+          },
+          {
+            "name": "parentGameId",
+            "value": "G-1"
+          },
+          {
+            "name": "branchTick",
+            "value": "1"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 18,
+    "isEmd": false,
+    "rmoId": "",
+    "cards": [
+      {
+        "kind": "evt",
+        "title": "Game Started",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "gridSize",
+            "value": "5x5"
+          },
+          {
+            "name": "speed",
+            "value": "Normal"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "com",
+        "title": "Branch Game",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-2"
+          },
+          {
+            "name": "parentGameId",
+            "value": "G-1"
+          },
+          {
+            "name": "branchTick",
+            "value": "-1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "err",
+        "title": "Invalid Branch Tick",
+        "props": [
+          {
+            "name": "message",
+            "value": "Branch tick must be a non-negative integer"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "SliceAdded",
+    "wflIndex": 3,
+    "sliceType": "rmo",
+    "at": 19,
+    "autoPlaceholder": false
+  },
+  {
+    "type": "CardAdded",
+    "id": "rmo-game-board-7",
+    "slc": 19,
+    "band": "mba",
+    "lane": "",
+    "kind": "rmo",
+    "title": "Game Board",
+    "props": [
+      {
+        "name": "gameId",
+        "value": "G-2"
+      },
+      {
+        "name": "playerName",
+        "value": "Ada"
+      },
+      {
+        "name": "gridSize",
+        "value": "5x5"
+      },
+      {
+        "name": "tick",
+        "value": "1"
+      },
+      {
+        "name": "direction",
+        "value": "DOWN"
+      },
+      {
+        "name": "body",
+        "value": "(2,3);(2,2);(1,2)"
+      },
+      {
+        "name": "length",
+        "value": "3"
+      },
+      {
+        "name": "food",
+        "value": "(2,4)"
+      },
+      {
+        "name": "score",
+        "value": "0"
+      },
+      {
+        "name": "status",
+        "value": "Running"
+      }
+    ],
+    "collections": []
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-started",
+    "toId": "rmo-game-board-7"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-food-spawned",
+    "toId": "rmo-game-board-7"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-direction-changed",
+    "toId": "rmo-game-board-7"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-branched",
+    "toId": "rmo-game-board-7"
+  },
+  {
+    "type": "CardAdded",
+    "id": "scr-game-board-6",
+    "slc": 19,
+    "band": "uba",
+    "lane": "player",
+    "kind": "scr",
+    "title": "Game Board",
+    "props": [],
+    "collections": [],
+    "wire": {
+      "type": "col",
+      "children": [
+        {
+          "type": "label",
+          "caption": "playerName:",
+          "text": "Ada",
+          "dataProp": "playerName",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "gridSize:",
+          "text": "5x5",
+          "dataProp": "gridSize",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "tick:",
+          "text": "1",
+          "dataProp": "tick",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "score:",
+          "text": "0",
+          "dataProp": "score",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "length:",
+          "text": "3",
+          "dataProp": "length",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "direction:",
+          "text": "DOWN",
+          "dataProp": "direction",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "body:",
+          "text": "(2,3);(2,2);(1,2)",
+          "dataProp": "body",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "food:",
+          "text": "(2,4)",
+          "dataProp": "food",
+          "dataClass": "rmo-data"
+        },
+        {
+          "type": "label",
+          "caption": "status:",
+          "text": "Running",
+          "dataProp": "status",
+          "dataClass": "rmo-data"
+        }
+      ]
+    }
+  },
+  {
+    "type": "MapAdded",
+    "slc": 19,
+    "text": "Branch Timeline: parentGameId, branchTick, foodX, foodY, direction → tick, body, length, food, score, status"
+  },
+  {
+    "type": "GwtTimelineAdded",
+    "slc": 19,
+    "isEmd": false,
+    "rmoId": "rmo-game-board-7",
+    "cards": [
+      {
+        "kind": "rmo",
+        "title": "Game Board",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-1"
+          },
+          {
+            "name": "tick",
+            "value": "3"
+          },
+          {
+            "name": "status",
+            "value": "Game Over"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "evt",
+        "title": "Game Branched",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-2"
+          },
+          {
+            "name": "parentGameId",
+            "value": "G-1"
+          },
+          {
+            "name": "branchTick",
+            "value": "1"
+          }
+        ],
+        "collections": []
+      },
+      {
+        "kind": "rmo",
+        "title": "Game Board",
+        "props": [
+          {
+            "name": "gameId",
+            "value": "G-2"
+          },
+          {
+            "name": "tick",
+            "value": "1"
+          },
+          {
+            "name": "body",
+            "value": "(2,3);(2,2);(1,2)"
+          },
+          {
+            "name": "score",
+            "value": "0"
+          },
+          {
+            "name": "status",
+            "value": "Running"
+          }
+        ],
+        "collections": []
+      }
+    ]
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-branched",
+    "toId": "rmo-game-board-6"
+  },
+  {
+    "type": "JoinAdded",
+    "fromId": "evt-game-branched",
+    "toId": "rmo-leaderboard"
+  }
+]

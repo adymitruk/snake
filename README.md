@@ -8,9 +8,9 @@ A classic Snake game designed with **pure 3NF Event Sourcing** and modeled end-t
 
 ## Demo: Play, Scrub & Fork History
 
-[![Event-Modeled Snake Demo — Play, Scrub History, Fork Branch](assets/demo.gif)](https://apps.dymitruk.com/snake/#demo-video)
+[![Event-Modeled Snake Demo — Play, Scrub History, Fork Branch](assets/demo.gif)](assets/demo.mp4)
 
-Watch full HD video on [apps.dymitruk.com](https://apps.dymitruk.com/snake/#demo-video) or view [`assets/demo.mp4`](assets/demo.mp4).
+Watch full HD MP4: [`assets/demo.mp4`](assets/demo.mp4).
 
 ## Core 3NF Events
 

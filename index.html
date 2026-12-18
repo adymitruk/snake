@@ -957,6 +957,30 @@ body.is-touch-device .controls-bar .dpad {
     gap: 5px;
   }
 }
+
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.demo-card .card-head {
+  margin-bottom: 0;
+}
+
+.demo-card-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.demo-video-player {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #070b14;
+  display: block;
+}
   </style>
 </head>
 <body>
@@ -971,6 +995,7 @@ body.is-touch-device .controls-bar .dpad {
       </div>
       <nav class="top-actions">
         <span id="gamepad-badge" class="gamepad-badge" aria-live="polite">No Controller</span>
+        <a id="btn-demo-video" class="btn btn-ghost" href="#demo-video">Demo Video</a>
         <a id="btn-live-emd" class="btn btn-primary" href="https://eventmodeling.ai/emd/#events-gz=H4sIAAAAAAACA-1d2XLbvBV-FYwuOn9n6BmttqNeJU7iuE1tj-W_6T8ZXdAiLHNCkSpJeWkmt32APmKfpNhIAiRIAly02LyIHUvgAc6Ccw4-HBDff_bClzXsTXsfPNO3bu3QgTMY9oxeiP-LPp-55g8Izs0V7P0y4ta_B9B_b1nQQi1d_N20d-2YL9AvaTR7CUK44hvNoP9oL2CqXbq_b57_497xnqJmS8908MOh6YfABC58AkvVRyD0QfgAQYA5U3libT65qIvnENx7ngWeHqALzPXagcAOgA_NxQNqXk7n2twEEJiuhZ4JNiuoOuJ_2Iw74D2ioWMCDjQt6N9hlQmydDhJPt07F64Fn3vTvtEL8De3tNXCW6GvzbA3HaBfm9BDmlvAB89BJHvTe9MJIEfzDPURkbQt9EGw8I8CLPcj9D8I3R6mviDE7tDYUIvNnYk-dEwXP7-mZmH0ftgue5y3LqLAWURo7XvroDf9PjfQKB0HLkLbc9kHT7aPnvjZWzzYjuWj5tPv6A9zjZvE5geI_Rg9ywzNM8cMAsrvEf6bfXyN-ojHdUmbIyVanuu8MPaNiPkQKR19_Wg6G_zne8sk4k56PfdtCwT2v9X6XKLWM9rYW0es9SbPE_TBYPI8wL-H_edhH_-ePA8nPcR3ALEcIJYdbcnGZiGalvfkpkY0W0Oiq_LRBKwlN5QZsj70yaXnr5DpGb3PZhCmxhB_JxuG6dhLPAjoYsKCpnLGQyQc2cE51QajfLcJQ8TSr3n8iY9Gh_904BISY7pEM4NzUHFDEym096vIivEQqBUv6ZMpG17xNpxYL507ovWyriPb_Rn5MEz4wuLM5_xoQKTEvhcsMG1iEY3EYqIW2Ai4FpEWo6-Zfn5lp1CROOAjFQSVCfk8JRCHFwiTGRMKepgTChYHmMVkDkks50_hrb2Cju3GXjSSgh18Wlmxe_BX3oVFDWOBREn5eyUm8jqUum9qHZZKYxs69fnYe-Gih1H4Iro989x7eyljZgWDwFzyQ-FCLc2A_rVBsdkq1YNaeoKUwNKToUJ6opvyjKqkPGhIRzj1OwpwKngUepYX2dCwLGJQdiKZf8YJJE0ob68-XlWZSuW24S0Wm7UNrTPoOAHX7LehMfzzX34bkJ999FMwqNAMN3zrS2RgAcAD1g0miCVOXNA_crLSEnLEgK4KYpkhAlKZkTwyIzDc1T-5gQtTDX_5B_fluDYzfsTM6PCYIVkPsWFMKsuIWtZDzPczJaBtvu0yiPMYTlsSFpXzGE5Tu2f0r57tRoze-97qIidpC2kAkzkshYA4yguIcgeYiZHN5gwtBcH9M-Z9NT_eAP9urgVTGcZLtwvXDm3TAVcs6kxBpDjwv__8FwjByAAszNTICsYNRXCUkjFexluP4brKKQjTkYlU9B8pZ5nvP1gGm2MO42QlTwRz5q0QPhZiayC8GuTXH8Qi6pvApKoJEG9JYTM28Ime7olP-8AI7GgVFNqLH9y3ff47CyXixAC4BjcX519u-UZ3nvWimhY60F2GD1zrUdpURUpjMalceD7MG2vGlG82rmu7y-ZDIaf2enNCTkgKkRaZmgZAKjW4yvDoNAUMYp5KoFE2rbGVxvCaY95BR4KEqpHnLJwRF3BNGfFbZPJqxNnkYIT7xWRn2DzV6EaWrEb4K5k1apTjGcZIj4pJf4xmuBp13iGwDqg_KBYMxlTVOmDOhNHO-pLCft7jXRS1fpirSfoZl9CeEfeiqN3IFUUiYp4o3QGPPVPcOZqaecBzOlBOMnkToZAkTShFwlmtkY2b2LQNECvUAFj0BqD2Qxuih7GdaqRZAzHGUoQIx9hjSYwN_Q3UJumaj4zkSTlJ7EpvIA4QFltgXMR7TtEmkeAaEW4V-p4jskpafkOColuZcjIlDvNv8AWs0UZdoLibglEwiFb-1kduxinuK3399Pm23v7J7cZ3wVd4H2ptn8TCK944kSgEjwD9W5lkoJFGzh5MdwlBIoEUISyqIKUTkZJ2SlWUDElVIsp8Xs4qmhJH6J_HR-UbiHZiAzR5L70QvHfQrhm0VJjlaW2bVaMA0T0zXRdx4hO2IBic9oEFl2iiBABnRoCEDBB6ICu1PCzhWAdcP0DgIGPrOzBedaxfarBKYL-uaRTDCKX-nazKm_DwhFCJj_-Ep2I6Q8BzNOveE8Ewj6snl8JMRQw1WjFD05vLlzy8g_OyYtSO-Mluy2nVAhOyelokDBGXclp5AcWJpsYaSjclsPQzgY9X3y4byAQ-4oKMFjKBzGbCgnjBI57TlKqUthTadqYyWISKWn97IabFmLeyPCvvMcQMg7OY1j4wnhfUT7ugvlV1HIDRzLXDQ4LjvquP4yYo_rvXj-TG0eF1A7kyDysFYcXkpASGlVlKB8R2QOzugFgynTscdis4bE5oGuaFpkG_evHZMLfeftDU3vUormHsH1YB2hjZ49AYkZ-RhW6tDC0JAZzYWizeGhdt6w_qV6Jx_AwOjx-xGE3Kyw7q0ZrlMb2dLOVyZyVptXitX5J2NOo1W6KiRq8kvSwkmt7Ow34kiuao3GURYqgJHe4iwW-a3rJTK4jKLVfv66y-D7buuKSgaY9rNd-i5PcOwXoTWc-8TmY7bCoJHceeabjzCsqyULadCkq6e5UfS8aFsWTYRhFlvh2MGkDfknXI6ODht2F9-K1snmdAuHERCDc2BoUg3KBVFK7IrgUL0IDgZObSYXBbwuCGbWFwgxZBuPFhg3BSh9ASFEfcxQGWRGJfEK-hfPsRHeZH-9PhA_gTSYCmeZWQYvkjK3wkMlFZTI2qL6bqxa6D3vTZ4ZqsGljRvgIPMm2otqYY5QLb40YKfTh0bLyTWp_KVTfk3T5bqbhZ457El5aM9fBS-h6iqq-kyFp_xTeNEEYsCRN6bxq5jsi0zUluJBm_8qKY7djLzjT8RnV8GDBei5Y40iqgJlrExdNJHqxePL2mb367D9FbUwihq0f8prxGgjAH6DRwLJbD9CYdoLNngA5zhHW25eKgKwdzxjpgjsxUOjCnA3M6MGfvwZw4pWocy5mIfeDEJ4R0I1xv3yJ_rXnczFozwaKPD2uteUPeHruVxSZ9Ua242jzWW23S0WombRWXlHS4lmSoemvKm5hOE-PNXVTUPSLZ_tK3bY22q4JayfRJA8n0JFb1SZdMv67d0ZS_kafTE510WmYsXTrdpdNdOv2W90ZPUmlflFDTGKCXUo9zg91pA8HuOB7z6cEHu9ErC3Yc6Mi_YcIMBKa-2CH4ZjpOqzHxWC0m4qsuJAalGxCvHoWTDfsYDz_bLnovR9BahDnDqwQ1yrFFMNKxQbTmOXklZbooWCFHGAMSOHi_NG29tx1Iei33xKfpKpUzZEl2QOr8OW9Ma1MonwZgElVZDZ7uSUHKFhL9qql6ge_azQpzKwUmo71TSAPhZL5vU2JUoIFxmQbSb9hKa2BEZD9mP7EGRuTnsEQPwy1PjKrbwLWE9_t1u3OraHATlcFtXa_q82sGnfuq2Ff-cqDyezn4e8miSaz5Xo6vAoncxE1cQ_OPPJC_yHVWQj4W6SBeDCCaKDPADb-zLI2kUnhlMJ-LKY7jeT8260CkHpua0A231qA98t1gR2-wzti1X33cWc1zlTnXwVU4UalLqeQsZZ2Bpc8c6NLKX43kUJIuRootWmM5omjXeQsSzu6uo35mzKIxosab2c8aSxUsjypLELXn5Ijer3mSq4fmnQPbzf6_2MsHQGQX6OT_79L5_1doLdHKkHtzL1-onj72S0WmkvW8i7Me_HJc8RIO0RxLcqBduNJWHCdzkK_murnXrS1ZmEui3P6f3z6MysiDOWzxqu16UGLYrSMNbzRdnusFUm344O2uQpoKsuUXXn7w7kqCLL0LudlK9wqecljkKQeFsWbQ3-3gxvs8uONag9uHCYtNGF_ZHd_bPTd2PIuN70TsRjw0dpu4xG9G180n72MX6qL4W-sNdmW9wa6vf0IqyFxfr13I2czbwbk69Jx9wuvGCznDiBcnszQVXuvNFaaY_hKGIJUIDlI1Kd4t_T6nADT1EnFOTD65t71oySwsj7miAqJKUstHzKO8IhQ_IFaEnupWhCZ9VsmlIyHVeikbQ4eevI1rSRgR6kXPy-tFIzrtc9PMZskBHkPcmtnsUs-dplvQdHn9sfRedDYMRkzhtB97gJx1WG2CENyhQ3_AReC4C5dmiDFD2w0RDKl49u8GrlAZDKf3Qwi26y7YdsG2RrBddsG2C7ZdsO2C7ZaDrc7ZoCbuLTmpWiCxh-XSg_oVahqF0od9AzVSfFN3UCuSUr9O5USnsCLyzgqkyo4-HdcrrdA--lSaUdIaZD6lTObNNF3bnVdVIS2H4KSS7SSaeNP0iSd5CYV-ByE7HhXVbUiPROmTjYvXuUtZJNUi-oSd-HQUdyeL7ESUPmmLPx0lnnfKORSl3wd2c1PhzFPmtFP2gJR-N9hXTLN3smRPQ1XQbFzbnznqJKvql3cwV6yriXMAmoehtwaQ5KK4rkb2LsiSq7D1NwwlsXubJfkj1WrR_cuxt1IhP6iaWzSXHcwbi5zHNYNwTnVj5d2eO990Fw_y3Z40QvWug7AagrCuUUGiG4KlmKjTPT8-4SDNzqPpog1lZfr9QLVdDJ1Rk9g2fMaGpg6f0WHWgs_4PqvUPYjqyfFmgjjrA22UHKyPtH1ICO0T528WqtlDYzwQ4-nMZ6fmUxETZANWxwS54NVhgjWr8zpMsMMENTFBLvHoQMEOFOxAwQ4UrA8KxklABAryeYgBknyjgwlbgwn3bSHYQg50yIhiadw9rhvDBUxx_n8v7KgJNa4AAA" target="_blank" rel="noopener">View EMD on eventmodeling.ai</a>
         <button id="toggle-inspector" class="btn btn-ghost" type="button" aria-expanded="true">
           Hide Event Log
@@ -1161,6 +1186,21 @@ body.is-touch-device .controls-bar .dpad {
         </section>
       </aside>
     </main>
+
+    <section id="demo-video" class="card demo-card" aria-label="Gameplay and Branching Demo Video">
+      <div class="card-head row-head">
+        <div>
+          <span class="slc-tag">Demo &middot; Play, Scrub &amp; Fork</span>
+          <h2>Event-Sourced Time Travel in Action</h2>
+        </div>
+        <a class="btn btn-ghost" href="assets/demo.mp4" download>Download MP4</a>
+      </div>
+      <p class="demo-card-sub">Playing Snake on a 3NF event stream, scrubbing back through history after a crash, and forking a new timeline branch.</p>
+      <video class="demo-video-player" controls playsinline preload="metadata" poster="assets/demo-poster.png">
+        <source src="assets/demo.mp4" type="video/mp4">
+        Your browser does not support HTML5 video. <a href="assets/demo.mp4">Download the demo MP4</a>.
+      </video>
+    </section>
   </div>
 
   <script>

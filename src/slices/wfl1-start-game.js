@@ -1,4 +1,5 @@
 import { DomainError } from "../event-store.js";
+import { DEFAULT_SPECIES_ID, SNAKE_SPECIES } from "../species.js";
 
 export const SPEED_TICK_MS = {
   Slow: 200,
@@ -43,11 +44,20 @@ export function formatCoord(x, y) {
 
 /**
  * SLC1.1 (COM Start Game -> EVT Game Started | ERR Invalid Game Config)
- * Pure 3NF: records only { gameId, playerName, gridSize, speed }.
+ * Pure 3NF: records only { gameId, playerName, gridSize, speed } and optional mode flags.
  */
 export function startGame(
   gameStore,
-  { gameId, playerName, gridSize = "20x20", speed = "Normal", timestamp }
+  {
+    gameId,
+    playerName,
+    gridSize = "20x20",
+    speed = "Normal",
+    advanced = false,
+    enhancedGraphics = false,
+    species = null,
+    timestamp,
+  }
 ) {
   const cleanName = String(playerName || "").trim();
   if (!cleanName) {
@@ -70,27 +80,163 @@ export function startGame(
     });
   }
 
+  const isAdvanced = Boolean(advanced);
+  const isEnhanced = Boolean(enhancedGraphics);
+  let resolvedSpecies = null;
+  if (isEnhanced) {
+    resolvedSpecies = species == null || species === "" ? DEFAULT_SPECIES_ID : String(species);
+    if (!SNAKE_SPECIES[resolvedSpecies]) {
+      throw new DomainError("Invalid Game Config", `Unsupported species '${species}'`, "1.1", {
+        gameId,
+        species,
+      });
+    }
+  }
+
   const resolvedId =
     gameId || `G-${gameStore.getEvents().filter((e) => e.type === "Game Started").length + 1}`;
 
+  const payload = {
+    gameId: resolvedId,
+    playerName: cleanName,
+    gridSize: `${dims.width}x${dims.height}`,
+    speed,
+  };
+  if (isAdvanced) {
+    payload.advanced = true;
+  }
+  if (isEnhanced) {
+    payload.enhancedGraphics = true;
+    payload.species = resolvedSpecies;
+  }
+
   return gameStore.append(
     "Game Started",
-    {
-      gameId: resolvedId,
-      playerName: cleanName,
-      gridSize: `${dims.width}x${dims.height}`,
-      speed,
-    },
+    payload,
     { slc: "1.1", command: "Start Game", timestamp }
   );
 }
 
 const MAX_RUNNER_CACHE_ENTRIES = 64;
 const CHECKPOINT_STRIDE = 64;
+const BLOCKED_FOREVER = 1_000_000_000;
+const BFS_DIRS = [
+  { name: "UP", dx: 0, dy: -1 },
+  { name: "DOWN", dx: 0, dy: 1 },
+  { name: "LEFT", dx: -1, dy: 0 },
+  { name: "RIGHT", dx: 1, dy: 0 },
+];
 const indexCache = new WeakMap();
 const runnerCache = new Map();
 
-function createInitialSimState(dims) {
+function runShortestRouteBfs(width, height, startX, startY, targetX, targetY, forbiddenFirstDir, clearTime) {
+  const cap = width * height;
+  const startCell = startY * width + startX;
+  const targetCell = targetY * width + targetX;
+  if (startCell === targetCell) return 1;
+
+  const visited = new Uint8Array(cap);
+  const queueCell = new Int32Array(cap);
+  const queueDist = new Int32Array(cap);
+  let head = 0;
+  let tail = 0;
+
+  visited[startCell] = 1;
+  queueCell[tail] = startCell;
+  queueDist[tail] = 0;
+  tail += 1;
+
+  while (head < tail) {
+    const cell = queueCell[head];
+    const d = queueDist[head];
+    head += 1;
+    const cx = cell % width;
+    const cy = (cell - cx) / width;
+    const nd = d + 1;
+
+    for (let i = 0; i < BFS_DIRS.length; i += 1) {
+      const dir = BFS_DIRS[i];
+      if (d === 0 && dir.name === forbiddenFirstDir) continue;
+      const nx = cx + dir.dx;
+      const ny = cy + dir.dy;
+      if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+      const nCell = ny * width + nx;
+      if (visited[nCell] === 1) continue;
+      if (clearTime && nd < clearTime[nCell]) continue;
+      if (nCell === targetCell) return nd;
+      visited[nCell] = 1;
+      queueCell[tail] = nCell;
+      queueDist[tail] = nd;
+      tail += 1;
+    }
+  }
+  return null;
+}
+
+function computeOptimalSteps(state, food) {
+  if (!food) return 0;
+  const width = state.width;
+  const height = state.height;
+  const cap = state.capacity;
+  const hx = state.xs[state.headIdx];
+  const hy = state.ys[state.headIdx];
+  const fx = food.x;
+  const fy = food.y;
+  if (hx === fx && hy === fy) return 1;
+
+  const forbiddenFirstDir = OPPOSITE_DIRECTION[state.committedDirection];
+  const clearTime = new Int32Array(cap);
+  if (state.pooGrid) {
+    for (let c = 0; c < cap; c += 1) {
+      if (state.pooGrid[c] === 1) clearTime[c] = BLOCKED_FOREVER;
+    }
+  }
+
+  const pooTailThreshold = state.enhancedGraphics
+    ? Math.max(0, state.length - state.pendingPoos)
+    : state.length;
+  for (let i = 0; i < state.length; i += 1) {
+    const slot = (state.headIdx + i) % cap;
+    const cell = state.ys[slot] * width + state.xs[slot];
+    clearTime[cell] = i >= pooTailThreshold ? BLOCKED_FOREVER : state.length - i;
+  }
+
+  const dynamicDist = runShortestRouteBfs(
+    width,
+    height,
+    hx,
+    hy,
+    fx,
+    fy,
+    forbiddenFirstDir,
+    clearTime
+  );
+  if (dynamicDist != null) return dynamicDist;
+
+  // Fallback when snake's current coil requires looping before opening a path
+  let staticClear = null;
+  if (state.pooGrid) {
+    staticClear = new Int32Array(cap);
+    for (let c = 0; c < cap; c += 1) {
+      if (state.pooGrid[c] === 1) staticClear[c] = BLOCKED_FOREVER;
+    }
+  }
+  const staticDist = runShortestRouteBfs(
+    width,
+    height,
+    hx,
+    hy,
+    fx,
+    fy,
+    forbiddenFirstDir,
+    staticClear
+  );
+  if (staticDist != null) return staticDist;
+
+  return Math.max(1, Math.abs(fx - hx) + Math.abs(fy - hy));
+}
+
+function createInitialSimState(dims, mode = {}) {
   const width = dims.width;
   const height = dims.height;
   const capacity = width * height;
@@ -99,6 +245,8 @@ function createInitialSimState(dims) {
   const occupied = new Uint8Array(capacity);
   const startX = Math.floor(width / 2);
   const startY = Math.floor(height / 2);
+  const isAdvanced = Boolean(mode && mode.advanced);
+  const isEnhanced = Boolean(mode && mode.enhancedGraphics);
 
   xs[0] = startX;
   ys[0] = startY;
@@ -127,6 +275,18 @@ function createInitialSimState(dims) {
     status: null,
     derivedReason: "",
     firstMissingFoodTick: null,
+    advanced: isAdvanced,
+    enhancedGraphics: isEnhanced,
+    score: 0,
+    legStartTick: 0,
+    legOptimalSteps: null,
+    lastAwardedPoints: 0,
+    lastOptimalSteps: null,
+    lastActualSteps: null,
+    bulges: [],
+    pendingPoos: 0,
+    pooGrid: isEnhanced ? new Uint8Array(capacity) : null,
+    poos: [],
   };
 }
 
@@ -148,6 +308,18 @@ function cloneSimState(s) {
     status: s.status,
     derivedReason: s.derivedReason,
     firstMissingFoodTick: s.firstMissingFoodTick,
+    advanced: s.advanced,
+    enhancedGraphics: s.enhancedGraphics,
+    score: s.score,
+    legStartTick: s.legStartTick,
+    legOptimalSteps: s.legOptimalSteps,
+    lastAwardedPoints: s.lastAwardedPoints,
+    lastOptimalSteps: s.lastOptimalSteps,
+    lastActualSteps: s.lastActualSteps,
+    bulges: s.bulges.map((b) => ({ x: b.x, y: b.y, eatTick: b.eatTick })),
+    pendingPoos: s.pendingPoos,
+    pooGrid: s.pooGrid ? new Uint8Array(s.pooGrid) : null,
+    poos: s.poos.map((p) => ({ x: p.x, y: p.y, tick: p.tick })),
   };
 }
 
@@ -172,6 +344,15 @@ function advanceSimState(state, turnsByTick, foodSpawns, targetTick, checkpoints
       state.activeDir = turnsByTick.get(t);
     }
     state.committedDirection = state.activeDir;
+
+    const activeFood = foodSpawns[state.eatenCount] || null;
+    if (!activeFood && state.firstMissingFoodTick === null) {
+      state.firstMissingFoodTick = t;
+    }
+    if (state.advanced && activeFood && state.legOptimalSteps === null) {
+      state.legOptimalSteps = computeOptimalSteps(state, activeFood);
+    }
+
     const delta = DIRECTION_DELTAS[state.activeDir];
     const nextX = state.xs[state.headIdx] + delta.dx;
     const nextY = state.ys[state.headIdx] + delta.dy;
@@ -183,25 +364,43 @@ function advanceSimState(state, turnsByTick, foodSpawns, targetTick, checkpoints
       break;
     }
 
-    const activeFood = foodSpawns[state.eatenCount] || null;
-    if (!activeFood && state.firstMissingFoodTick === null) {
-      state.firstMissingFoodTick = t;
-    }
     const didEat = Boolean(activeFood && nextX === activeFood.x && nextY === activeFood.y);
     const tailSlot = (state.headIdx + state.length - 1) % cap;
     const tailX = state.xs[tailSlot];
     const tailY = state.ys[tailSlot];
     const nextCellIdx = nextY * width + nextX;
 
-    if (state.occupied[nextCellIdx] === 1 && (didEat || nextX !== tailX || nextY !== tailY)) {
+    if (state.enhancedGraphics && state.pooGrid && state.pooGrid[nextCellIdx] === 1) {
       state.status = "Game Over";
-      state.derivedReason = "Hit Self";
+      state.derivedReason = "Hit Poo";
       state.tick = t + 1;
       break;
     }
 
+    if (state.occupied[nextCellIdx] === 1) {
+      const isVacatingTail = !didEat && nextX === tailX && nextY === tailY;
+      if (!isVacatingTail) {
+        state.status = "Game Over";
+        state.derivedReason = "Hit Self";
+        state.tick = t + 1;
+        break;
+      }
+      if (state.enhancedGraphics && state.pendingPoos > 0) {
+        state.status = "Game Over";
+        state.derivedReason = "Hit Poo";
+        state.tick = t + 1;
+        break;
+      }
+    }
+
     if (!didEat) {
-      state.occupied[tailY * width + tailX] = 0;
+      const tailCellIdx = tailY * width + tailX;
+      state.occupied[tailCellIdx] = 0;
+      if (state.enhancedGraphics && state.pendingPoos > 0) {
+        state.pendingPoos -= 1;
+        state.pooGrid[tailCellIdx] = 1;
+        state.poos.push({ x: tailX, y: tailY, tick: t + 1 });
+      }
     }
 
     const newHead = state.headIdx === 0 ? cap - 1 : state.headIdx - 1;
@@ -211,18 +410,58 @@ function advanceSimState(state, turnsByTick, foodSpawns, targetTick, checkpoints
     state.headIdx = newHead;
 
     if (didEat) {
+      const eatTick = t + 1;
       state.length += 1;
       state.eatenCount += 1;
-      state.eatTicks.push(t + 1);
-      if (state.length >= cap) {
-        state.status = "Game Over";
-        state.derivedReason = "Board Cleared";
-        state.tick = t + 1;
-        break;
+      state.eatTicks.push(eatTick);
+
+      if (state.advanced) {
+        const actualSteps = Math.max(1, eatTick - state.legStartTick);
+        const optimalSteps =
+          state.legOptimalSteps != null ? state.legOptimalSteps : actualSteps;
+        const efficiency = Math.min(1, optimalSteps / actualSteps);
+        const pts = 10 + Math.floor(20 * efficiency);
+        state.score += pts;
+        state.lastAwardedPoints = pts;
+        state.lastOptimalSteps = optimalSteps;
+        state.lastActualSteps = actualSteps;
+      } else {
+        state.score += 10;
+        state.lastAwardedPoints = 10;
+      }
+      state.legStartTick = eatTick;
+      state.legOptimalSteps = null;
+
+      if (!foodSpawns[state.eatenCount] && state.firstMissingFoodTick === null) {
+        state.firstMissingFoodTick = eatTick;
+      }
+
+      if (state.enhancedGraphics) {
+        state.bulges.push({ x: nextX, y: nextY, eatTick });
+        state.pendingPoos += 1;
       }
     }
 
     state.tick = t + 1;
+    if (state.enhancedGraphics && state.bulges.length > 0) {
+      const halfLen = state.length / 2;
+      let writeIdx = 0;
+      for (let i = 0; i < state.bulges.length; i += 1) {
+        const b = state.bulges[i];
+        if (state.tick - b.eatTick < halfLen) {
+          state.bulges[writeIdx] = b;
+          writeIdx += 1;
+        }
+      }
+      state.bulges.length = writeIdx;
+    }
+
+    if (didEat && state.length + state.poos.length >= cap) {
+      state.status = "Game Over";
+      state.derivedReason = "Board Cleared";
+      break;
+    }
+
     if (
       checkpoints &&
       state.tick % CHECKPOINT_STRIDE === 0 &&
@@ -234,8 +473,8 @@ function advanceSimState(state, turnsByTick, foodSpawns, targetTick, checkpoints
   return state;
 }
 
-function simulateSteps(dims, turnsByTick, foodSpawns, targetTick) {
-  return advanceSimState(createInitialSimState(dims), turnsByTick, foodSpawns, targetTick);
+function simulateSteps(dims, turnsByTick, foodSpawns, targetTick, mode = {}) {
+  return advanceSimState(createInitialSimState(dims, mode), turnsByTick, foodSpawns, targetTick);
 }
 
 export function formatHeadDateTime(isoTimestamp, includeMs = false) {
@@ -332,6 +571,15 @@ function resolveTimeline(indexed, gid, bypassCache = false) {
   const dims = parseGridSize(rootEvt.data.gridSize) || { width: 20, height: 20 };
   const tickMs = SPEED_TICK_MS[rootEvt.data.speed] || 140;
   const startedAtMs = Date.parse(rootEvt.timestamp) || 0;
+  const advanced = Boolean(rootEvt.data.advanced);
+  const enhancedGraphics = Boolean(rootEvt.data.enhancedGraphics);
+  const rawSpecies = rootEvt.data.species;
+  const species = enhancedGraphics
+    ? SNAKE_SPECIES[rawSpecies]
+      ? rawSpecies
+      : DEFAULT_SPECIES_ID
+    : null;
+  const mode = { advanced, enhancedGraphics };
 
   const turnsByTick = new Map();
   let foodSpawns = [];
@@ -344,7 +592,7 @@ function resolveTimeline(indexed, gid, bypassCache = false) {
     const seg = chain[i];
     if (i > 0) {
       const forkTick = Math.max(0, Number(seg.genesisEvt.data.branchTick) || 0);
-      const snap = simulateSteps(dims, turnsByTick, foodSpawns, forkTick);
+      const snap = simulateSteps(dims, turnsByTick, foodSpawns, forkTick, mode);
       for (const k of [...turnsByTick.keys()]) {
         if (k >= forkTick) turnsByTick.delete(k);
       }
@@ -380,7 +628,7 @@ function resolveTimeline(indexed, gid, bypassCache = false) {
     }
   }
 
-  const sig = `${chain[0].gameId}|${gid}|${dims.width}x${dims.height}|${rootEvt.data.speed}|${startedAtMs}|${activeBaseTick}|${activeSinceMs}|${pausedTick ?? ""}|${chain.length}`;
+  const sig = `${chain[0].gameId}|${gid}|${dims.width}x${dims.height}|${rootEvt.data.speed}|${advanced ? 1 : 0}|${enhancedGraphics ? 1 : 0}|${startedAtMs}|${activeBaseTick}|${activeSinceMs}|${pausedTick ?? ""}|${chain.length}`;
   const timeline = {
     gid,
     sig,
@@ -389,6 +637,8 @@ function resolveTimeline(indexed, gid, bypassCache = false) {
     leafEvt,
     dims,
     tickMs,
+    mode,
+    species,
     turnsByTick,
     foodSpawns,
     maxEventTick,
@@ -404,7 +654,13 @@ function resolveTimeline(indexed, gid, bypassCache = false) {
 
 function getRunnerStateAtTick(timeline, targetTick, bypassCache = false) {
   if (bypassCache) {
-    return simulateSteps(timeline.dims, timeline.turnsByTick, timeline.foodSpawns, targetTick);
+    return simulateSteps(
+      timeline.dims,
+      timeline.turnsByTick,
+      timeline.foodSpawns,
+      targetTick,
+      timeline.mode
+    );
   }
 
   let runner = runnerCache.get(timeline.gid);
@@ -414,7 +670,7 @@ function getRunnerStateAtTick(timeline, targetTick, bypassCache = false) {
       turnsByTick: new Map(timeline.turnsByTick),
       foodSpawns: timeline.foodSpawns.slice(),
       checkpoints: [],
-      headState: createInitialSimState(timeline.dims),
+      headState: createInitialSimState(timeline.dims, timeline.mode),
       scrubState: null,
     };
   } else {
@@ -461,10 +717,15 @@ function getRunnerStateAtTick(timeline, targetTick, bypassCache = false) {
         runner.headState = cloneSimState(runner.checkpoints[restoreIdx].state);
         runner.checkpoints.length = restoreIdx + 1;
       } else {
-        runner.headState = createInitialSimState(timeline.dims);
+        runner.headState = createInitialSimState(timeline.dims, timeline.mode);
         runner.checkpoints.length = 0;
       }
       runner.scrubState = null;
+    } else if (
+      runner.headState.firstMissingFoodTick != null &&
+      runner.foodSpawns[runner.headState.eatenCount]
+    ) {
+      runner.headState.firstMissingFoodTick = null;
     }
   }
 
@@ -506,7 +767,9 @@ function getRunnerStateAtTick(timeline, targetTick, bypassCache = false) {
       break;
     }
   }
-  const scrub = baseCp ? cloneSimState(baseCp.state) : createInitialSimState(timeline.dims);
+  const scrub = baseCp
+    ? cloneSimState(baseCp.state)
+    : createInitialSimState(timeline.dims, timeline.mode);
   advanceSimState(scrub, runner.turnsByTick, runner.foodSpawns, targetTick, null);
   runner.scrubState = cloneSimState(scrub);
   return scrub;
@@ -580,7 +843,7 @@ export function projectGameBoard(gameEvents, targetGameId = null, opts = {}) {
 
   const activeFood = status === "Game Over" ? null : foodSpawns[sim.eatenCount] || null;
   const length = 3 + sim.eatenCount;
-  const score = sim.eatenCount * 10;
+  const score = sim.score;
 
   const board = {
     gameId: gid,
@@ -592,6 +855,9 @@ export function projectGameBoard(gameEvents, targetGameId = null, opts = {}) {
     width: dims.width,
     height: dims.height,
     speed: rootEvt.data.speed,
+    advanced: timeline.mode.advanced,
+    enhancedGraphics: timeline.mode.enhancedGraphics,
+    species: timeline.species,
     tickMs,
     tick: finalTick,
     activeBaseTick,
@@ -607,6 +873,16 @@ export function projectGameBoard(gameEvents, targetGameId = null, opts = {}) {
     foodSpawnCount: foodSpawns.length,
     eatenCount: sim.eatenCount,
     score,
+    lastAwardedPoints: sim.lastAwardedPoints,
+    lastOptimalSteps: sim.lastOptimalSteps,
+    lastActualSteps: sim.lastActualSteps,
+    bulges: sim.bulges.map((b) => ({
+      x: b.x,
+      y: b.y,
+      eatTick: b.eatTick,
+      segIdx: finalTick - b.eatTick,
+    })),
+    poos: sim.poos.map((p) => ({ x: p.x, y: p.y, tick: p.tick })),
     status,
     reason: status === "Game Over" ? sim.derivedReason : "",
   };
@@ -759,7 +1035,7 @@ export function projectTimelineEvents(gameEvents, targetGameId = null, opts = {}
     }
 
     if (isInherited) {
-      const snap = simulateSteps(dims, activeTurns, activeFoods, childBranchTick);
+      const snap = simulateSteps(dims, activeTurns, activeFoods, childBranchTick, timeline.mode);
       const keepFoodCount = snap.eatenCount + 1;
       for (const k of [...activeTurns.keys()]) {
         if (k >= childBranchTick) activeTurns.delete(k);
@@ -819,12 +1095,16 @@ export function projectFoodSpawnTodo(gameEvents, targetGameId = null, opts = {})
     } else if (board.foodSpawnCount <= board.eatenCount) {
       status = "Needs Food";
     }
+    const occupiedCells =
+      board.poos && board.poos.length > 0
+        ? [...board.bodySegments, ...board.poos]
+        : board.bodySegments;
     items.push({
       gameId: gid,
       gridSize: board.gridSize,
       width: board.width,
       height: board.height,
-      occupiedCells: board.bodySegments,
+      occupiedCells,
       tick: board.tick,
       status,
     });

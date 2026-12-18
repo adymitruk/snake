@@ -12,6 +12,8 @@ import { syncFoodOnTick } from "./slices/wfl3-move-and-eat.js";
 import { branchGame, pauseGame, resumeGame } from "./slices/wfl4-pause-resume.js";
 import { projectLeaderboard } from "./slices/wfl5-end-and-score.js";
 import { GamepadController } from "./gamepad.js";
+import { DEFAULT_SPECIES_ID, getSpeciesInfo } from "./species.js";
+import { drawEnhancedBoard, drawSpeciesPreview } from "./enhanced-renderer.js";
 import {
   SwipeRecognizer,
   TouchHoldRepeater,
@@ -32,7 +34,14 @@ const uiLog = gameStore
   .reverse()
   .map((evt) => ({ kind: "evt", ...evt }));
 let activeGameId = null;
-let lastSetup = { playerName: "Ada", gridSize: "20x20", speed: "Normal" };
+let lastSetup = {
+  playerName: "Ada",
+  gridSize: "20x20",
+  speed: "Normal",
+  advanced: false,
+  enhancedGraphics: false,
+  species: DEFAULT_SPECIES_ID,
+};
 let clockRaf = null;
 let clockMeta = null;
 let errClearTimer = null;
@@ -48,7 +57,7 @@ let gridCacheCanvas = null;
 let gridCacheKey = "";
 let lastKnownEatenCount = 0;
 let gpConnected = false;
-let gpStartIdx = 2;
+let gpStartIdx = 4;
 let gpOverIdx = 1;
 let gpPauseIdx = 0;
 let gpScrubRow = 0;
@@ -64,8 +73,15 @@ const el = {
   inputPlayer: document.getElementById("input-player"),
   inputGrid: document.getElementById("input-grid"),
   inputSpeed: document.getElementById("input-speed"),
+  inputAdvanced: document.getElementById("input-advanced"),
+  inputEnhanced: document.getElementById("input-enhanced"),
+  inputSpecies: document.getElementById("input-species"),
   fieldGrid: document.getElementById("input-grid")?.closest(".field") || null,
   fieldSpeed: document.getElementById("input-speed")?.closest(".field") || null,
+  fieldAdvanced: document.getElementById("field-advanced"),
+  fieldEnhanced: document.getElementById("field-enhanced"),
+  fieldSpecies: document.getElementById("field-species"),
+  speciesPreviewCanvas: document.getElementById("species-preview-canvas"),
   btnStart: document.getElementById("btn-start"),
   startError: document.getElementById("start-error"),
   hudPlayer: document.getElementById("hud-player"),
@@ -75,6 +91,10 @@ const el = {
   hudDirection: document.getElementById("hud-direction"),
   hudGrid: document.getElementById("hud-grid"),
   hudStatus: document.getElementById("hud-status"),
+  modeStrip: document.getElementById("mode-strip"),
+  modeSpeciesPill: document.getElementById("mode-species-pill"),
+  modeAdvancedPill: document.getElementById("mode-advanced-pill"),
+  modeBonusPill: document.getElementById("mode-bonus-pill"),
   canvasWrap: document.querySelector(".canvas-wrap"),
   canvas: document.getElementById("board-canvas"),
   pauseOverlay: document.getElementById("pause-overlay"),
@@ -199,7 +219,7 @@ function syncClock() {
     clockMeta.lastTick = updated.tick;
     clockMeta.lastVersion = gameStore.version;
 
-    const sig = `${updated.tick}:${updated.status}:${updated.direction}:${updated.food}`;
+    const sig = `${updated.tick}:${updated.status}:${updated.direction}:${updated.food}:${updated.score}:${updated.poos.length}:${updated.bulges.length}`;
     if (sig !== lastRenderSig) {
       lastRenderSig = sig;
       if (updated.status === "Running" && updated.eatenCount > lastKnownEatenCount) {
@@ -259,7 +279,14 @@ function switchHead(gid) {
   if (!board) return;
   stopClock();
   activeGameId = gid;
-  lastSetup = { playerName: board.playerName, gridSize: board.gridSize, speed: board.speed };
+  lastSetup = {
+    playerName: board.playerName,
+    gridSize: board.gridSize,
+    speed: board.speed,
+    advanced: Boolean(board.advanced),
+    enhancedGraphics: Boolean(board.enhancedGraphics),
+    species: board.species || DEFAULT_SPECIES_ID,
+  };
   scrubTick = null;
   scrubMaxTick = board.tick;
   lastKnownEatenCount = board.eatenCount;
@@ -647,6 +674,33 @@ function renderBoard(nowMs = Date.now(), precomputedLiveBoard = null) {
   el.hudStatus.classList.toggle("is-paused", displayBoard.status === "Paused");
   el.hudStatus.classList.toggle("is-over", displayBoard.status === "Game Over");
 
+  const hasModeStrip = Boolean(displayBoard.advanced || displayBoard.enhancedGraphics);
+  if (el.modeStrip) {
+    el.modeStrip.hidden = !hasModeStrip;
+    if (hasModeStrip) {
+      if (el.modeSpeciesPill) {
+        if (displayBoard.enhancedGraphics) {
+          const spInfo = getSpeciesInfo(displayBoard.species);
+          el.modeSpeciesPill.textContent = `${spInfo.name} · Eats ${spInfo.foodPlural.toLowerCase()}`;
+          el.modeSpeciesPill.hidden = false;
+        } else {
+          el.modeSpeciesPill.hidden = true;
+        }
+      }
+      if (el.modeAdvancedPill) {
+        el.modeAdvancedPill.hidden = !displayBoard.advanced;
+      }
+      if (el.modeBonusPill) {
+        if (displayBoard.advanced && displayBoard.eatenCount > 0 && displayBoard.lastAwardedPoints > 0) {
+          el.modeBonusPill.textContent = `Last meal +${displayBoard.lastAwardedPoints} pts`;
+          el.modeBonusPill.hidden = false;
+        } else {
+          el.modeBonusPill.hidden = true;
+        }
+      }
+    }
+  }
+
   el.btnPause.textContent =
     isScrubbing || displayBoard.status === "Paused" ? "Resume" : "Pause";
   el.btnPause.disabled = displayBoard.status === "Game Over";
@@ -715,6 +769,10 @@ function drawCanvas(board) {
   const ctx = el.canvas.getContext("2d");
   if (!ctx) return;
   const size = el.canvas.width;
+  if (board.enhancedGraphics) {
+    drawEnhancedBoard(ctx, size, board);
+    return;
+  }
   const cellW = size / board.width;
   const cellH = size / board.height;
 
@@ -790,7 +848,14 @@ function openGameForScrub(gid, jumpTick = null) {
   if (!board) return;
   stopClock();
   activeGameId = gid;
-  lastSetup = { playerName: board.playerName, gridSize: board.gridSize, speed: board.speed };
+  lastSetup = {
+    playerName: board.playerName,
+    gridSize: board.gridSize,
+    speed: board.speed,
+    advanced: Boolean(board.advanced),
+    enhancedGraphics: Boolean(board.enhancedGraphics),
+    species: board.species || DEFAULT_SPECIES_ID,
+  };
   lastRenderSig = "";
   el.startError.hidden = true;
   el.controlErr.hidden = true;
@@ -955,13 +1020,48 @@ function renderEventLog() {
   syncEventLogScrubFocus();
 }
 
-el.startForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  startNewGame({
+function readSetupFormValues() {
+  const enhancedGraphics = Boolean(el.inputEnhanced && el.inputEnhanced.checked);
+  return {
     playerName: el.inputPlayer.value,
     gridSize: el.inputGrid.value,
     speed: el.inputSpeed.value,
+    advanced: Boolean(el.inputAdvanced && el.inputAdvanced.checked),
+    enhancedGraphics,
+    species: enhancedGraphics
+      ? (el.inputSpecies && el.inputSpecies.value) || DEFAULT_SPECIES_ID
+      : null,
+  };
+}
+
+function syncSpeciesFieldUi() {
+  const enhanced = Boolean(el.inputEnhanced && el.inputEnhanced.checked);
+  if (el.fieldSpecies) {
+    el.fieldSpecies.hidden = !enhanced;
+  }
+  if (enhanced && el.speciesPreviewCanvas) {
+    drawSpeciesPreview(
+      el.speciesPreviewCanvas,
+      (el.inputSpecies && el.inputSpecies.value) || DEFAULT_SPECIES_ID
+    );
+  }
+}
+
+if (el.inputEnhanced) {
+  el.inputEnhanced.addEventListener("change", () => {
+    syncSpeciesFieldUi();
+    syncGamepadFocusUi();
   });
+}
+if (el.inputSpecies) {
+  el.inputSpecies.addEventListener("change", () => {
+    syncSpeciesFieldUi();
+  });
+}
+
+el.startForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  startNewGame(readSetupFormValues());
 });
 
 document.querySelectorAll(".dpad-btn").forEach((btn) => {
@@ -1165,9 +1265,10 @@ function returnToSetup() {
   scrubTick = null;
   scrubMaxTick = 0;
   prevBoardStatus = "";
-  gpStartIdx = 2;
   el.scrPlay.hidden = true;
   el.scrStart.hidden = false;
+  syncSpeciesFieldUi();
+  gpStartIdx = Math.max(0, getStartFocusItems().length - 1);
   renderEventLog();
   syncGamepadFocusUi();
 }
@@ -1258,6 +1359,17 @@ function getControllerMode(liveBoard = null) {
   return "running";
 }
 
+function getStartFocusItems() {
+  return [
+    el.fieldGrid,
+    el.fieldSpeed,
+    el.fieldAdvanced,
+    el.fieldEnhanced,
+    el.fieldSpecies && !el.fieldSpecies.hidden ? el.fieldSpecies : null,
+    el.btnStart,
+  ].filter(Boolean);
+}
+
 function getScrubActionButtons() {
   return [el.btnScrubResume, el.btnScrubLive, el.btnNewGame].filter(
     (btn) => btn && !btn.hidden
@@ -1275,7 +1387,7 @@ function syncGamepadFocusUi(liveBoard = null) {
   let target = null;
 
   if (mode === "start") {
-    const items = [el.fieldGrid, el.fieldSpeed, el.btnStart];
+    const items = getStartFocusItems();
     gpStartIdx = Math.max(0, Math.min(gpStartIdx, items.length - 1));
     target = items[gpStartIdx];
   } else if (mode === "gameover") {
@@ -1321,14 +1433,26 @@ const gamepad = new GamepadController({
   onSteer(dir) {
     const mode = getControllerMode();
     if (mode === "start") {
+      const items = getStartFocusItems();
+      const count = items.length;
       if (dir === "UP") {
-        gpStartIdx = (gpStartIdx + 2) % 3;
+        gpStartIdx = (gpStartIdx + count - 1) % count;
       } else if (dir === "DOWN") {
-        gpStartIdx = (gpStartIdx + 1) % 3;
+        gpStartIdx = (gpStartIdx + 1) % count;
       } else if (dir === "LEFT" || dir === "RIGHT") {
         const delta = dir === "LEFT" ? -1 : 1;
-        if (gpStartIdx === 0) cycleSelect(el.inputGrid, delta);
-        else if (gpStartIdx === 1) cycleSelect(el.inputSpeed, delta);
+        const focused = items[gpStartIdx];
+        if (focused === el.fieldGrid) cycleSelect(el.inputGrid, delta);
+        else if (focused === el.fieldSpeed) cycleSelect(el.inputSpeed, delta);
+        else if (focused === el.fieldAdvanced && el.inputAdvanced) {
+          el.inputAdvanced.checked = !el.inputAdvanced.checked;
+        } else if (focused === el.fieldEnhanced && el.inputEnhanced) {
+          el.inputEnhanced.checked = !el.inputEnhanced.checked;
+          syncSpeciesFieldUi();
+        } else if (focused === el.fieldSpecies && el.inputSpecies) {
+          cycleSelect(el.inputSpecies, delta);
+          syncSpeciesFieldUi();
+        }
       }
       syncGamepadFocusUi();
       return;
@@ -1389,11 +1513,20 @@ const gamepad = new GamepadController({
   onPrimary() {
     const mode = getControllerMode();
     if (mode === "start") {
-      startNewGame({
-        playerName: el.inputPlayer.value,
-        gridSize: el.inputGrid.value,
-        speed: el.inputSpeed.value,
-      });
+      const items = getStartFocusItems();
+      const focused = items[gpStartIdx];
+      if (focused === el.fieldAdvanced && el.inputAdvanced) {
+        el.inputAdvanced.checked = !el.inputAdvanced.checked;
+        syncGamepadFocusUi();
+        return;
+      }
+      if (focused === el.fieldEnhanced && el.inputEnhanced) {
+        el.inputEnhanced.checked = !el.inputEnhanced.checked;
+        syncSpeciesFieldUi();
+        syncGamepadFocusUi();
+        return;
+      }
+      startNewGame(readSetupFormValues());
       return;
     }
     if (el.scrPlay.hidden || !activeGameId) return;
@@ -1478,6 +1611,7 @@ const gamepad = new GamepadController({
   },
 });
 
+syncSpeciesFieldUi();
 renderLeaderboard();
 renderEventLog();
 gamepad.start();

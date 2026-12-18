@@ -11,11 +11,13 @@ const htmlTemplate = fs.readFileSync(path.join(projectDir, "index.html"), "utf8"
 
 const jsOrder = [
   "src/event-store.js",
+  "src/species.js",
   "src/slices/wfl1-start-game.js",
   "src/slices/wfl2-steer-snake.js",
   "src/slices/wfl3-move-and-eat.js",
   "src/slices/wfl4-pause-resume.js",
   "src/slices/wfl5-end-and-score.js",
+  "src/enhanced-renderer.js",
   "src/gamepad.js",
   "src/touch.js",
   "src/app.js",

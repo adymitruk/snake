@@ -17,6 +17,7 @@ import { branchGame, pauseGame, resumeGame } from "../src/slices/wfl4-pause-resu
 import { projectLeaderboard } from "../src/slices/wfl5-end-and-score.js";
 import { GamepadController } from "../src/gamepad.js";
 import { SwipeRecognizer, TouchHoldRepeater } from "../src/touch.js";
+import { SNAKE_SPECIES, SNAKE_SPECIES_LIST, getSpeciesInfo } from "../src/species.js";
 
 function makeQueueRng(values) {
   let idx = 0;
@@ -855,4 +856,473 @@ test("TouchHoldRepeater fires immediately, repeats after hold delay, and cancels
   rep.stop();
   assert.equal(clearedInterval, 1);
   assert.equal(clearedTimeout, 0);
+});
+
+test("Species catalog maps all 4 species and prey; invalid species fails startGame and legacy events stay compatible", () => {
+  assert.deepEqual(
+    SNAKE_SPECIES_LIST.map((s) => [s.id, s.foodType]),
+    [
+      ["puget-sound-garter", "worm"],
+      ["green", "cricket"],
+      ["african-egg-eater", "egg"],
+      ["european-grass", "frog"],
+    ]
+  );
+  assert.equal(getSpeciesInfo("unknown-species").id, "puget-sound-garter");
+  assert.equal(SNAKE_SPECIES["african-egg-eater"].foodType, "egg");
+
+  const store = new EventStore({ serviceName: "Game" });
+  assert.throws(
+    () =>
+      startGame(store, {
+        gameId: "G-bad-sp",
+        playerName: "Ada",
+        gridSize: "5x5",
+        speed: "Normal",
+        enhancedGraphics: true,
+        species: "cobra",
+      }),
+    (err) => err instanceof DomainError && err.title === "Invalid Game Config"
+  );
+
+  // Basic start keeps exact 4-key 3NF payload
+  const basicEvt = startGame(store, {
+    gameId: "G-basic",
+    playerName: "Ada",
+    gridSize: "5x5",
+    speed: "Normal",
+  });
+  assert.deepEqual(Object.keys(basicEvt.data).sort(), ["gameId", "gridSize", "playerName", "speed"]);
+
+  // Legacy Game Started with enhancedGraphics=true and missing/unknown species defaults safely
+  store.append("Game Started", {
+    gameId: "G-legacy-enh",
+    playerName: "Ada",
+    gridSize: "5x5",
+    speed: "Normal",
+    enhancedGraphics: true,
+  });
+  const legacyBoard = projectGameBoard(store.getEvents(), "G-legacy-enh", { atTick: 0 });
+  assert.equal(legacyBoard.advanced, false);
+  assert.equal(legacyBoard.enhancedGraphics, true);
+  assert.equal(legacyBoard.species, "puget-sound-garter");
+});
+
+test("Advanced mode awards 30 pts for optimal route, scales down on detours, and respects reversal, body, and poo obstacles", () => {
+  // 1. Optimal vs detour comparison on 7x7 board (head at (3,3) facing RIGHT)
+  const runRoute = (turnList) => {
+    const store = new EventStore({ serviceName: "Game" });
+    startGame(store, {
+      gameId: "G-adv",
+      playerName: "Ada",
+      gridSize: "7x7",
+      speed: "Normal",
+      advanced: true,
+    });
+    // Food at (6,3): straight RIGHT takes 3 steps (optimal=3 -> 30 pts)
+    store.append("Food Spawned", { gameId: "G-adv", foodX: 6, foodY: 3 });
+    store.append("Food Spawned", { gameId: "G-adv", foodX: 0, foodY: 0 });
+    for (const [tick, direction] of turnList) {
+      changeDirection(store, { gameId: "G-adv", tick, direction });
+    }
+    const maxTick = turnList.length ? turnList[turnList.length - 1][0] + 5 : 3;
+    return projectGameBoard(store.getEvents(), "G-adv", { atTick: maxTick });
+  };
+
+  const optimal = runRoute([]);
+  assert.equal(optimal.eatenCount, 1);
+  assert.equal(optimal.score, 30);
+  assert.equal(optimal.lastAwardedPoints, 30);
+  assert.equal(optimal.lastOptimalSteps, 3);
+  assert.equal(optimal.lastActualSteps, 3);
+
+  // Detour UP at 0 -> RIGHT at 1 -> DOWN at 4 -> eats (6,3) at tick 5 (actual=5, optimal=3 -> 10 + floor(20*3/5) = 22)
+  const shortDetour = runRoute([
+    [0, "UP"],
+    [1, "RIGHT"],
+    [4, "DOWN"],
+  ]);
+  assert.equal(shortDetour.eatenCount, 1);
+  assert.equal(shortDetour.score, 22);
+
+  // Longer detour DOWN 2 steps -> RIGHT 3 -> UP 2 -> eats (6,3) at tick 7 (actual=7 -> 10 + floor(20*3/7) = 18)
+  const longDetour = runRoute([
+    [0, "DOWN"],
+    [2, "RIGHT"],
+    [5, "UP"],
+  ]);
+  assert.equal(longDetour.eatenCount, 1);
+  assert.equal(longDetour.score, 18);
+  assert.ok(optimal.score > shortDetour.score && shortDetour.score > longDetour.score);
+
+  // 2. Food directly behind head at (1,2) on 5x5 when head is at (2,2) facing RIGHT:
+  // Cannot reverse through neck (1,2); shortest legal route is UP->LEFT->DOWN (3 steps) -> full 30 pts!
+  const behindStore = new EventStore({ serviceName: "Game" });
+  startGame(behindStore, {
+    gameId: "G-behind",
+    playerName: "Ada",
+    gridSize: "5x5",
+    speed: "Normal",
+    advanced: true,
+  });
+  behindStore.append("Food Spawned", { gameId: "G-behind", foodX: 1, foodY: 2 });
+  behindStore.append("Food Spawned", { gameId: "G-behind", foodX: 0, foodY: 0 });
+  changeDirection(behindStore, { gameId: "G-behind", tick: 0, direction: "UP" });
+  changeDirection(behindStore, { gameId: "G-behind", tick: 1, direction: "LEFT" });
+  changeDirection(behindStore, { gameId: "G-behind", tick: 2, direction: "DOWN" });
+  const behindBoard = projectGameBoard(behindStore.getEvents(), "G-behind", { atTick: 3 });
+  assert.equal(behindBoard.eatenCount, 1);
+  assert.equal(behindBoard.score, 30);
+  assert.equal(behindBoard.lastOptimalSteps, 3);
+  assert.equal(behindBoard.lastActualSteps, 3);
+
+  // 3. Combined advanced + enhancedGraphics: optimal route accounts for deposited poo obstacles!
+  // 7x7 start: head (3,3), body (2,3),(1,3) facing RIGHT.
+  // Food 0 at (4,3): eaten at tick 1 -> length=4, pendingPoos=1.
+  // Tick 2 (move RIGHT to (5,3)): tail vacates (1,3) -> poo deposited at (1,3).
+  // Now make snake go DOWN -> LEFT -> LEFT -> LEFT -> LEFT -> food 1 at (1,2) right above poo at (1,3)!
+  // Let's do simpler: eat (4,3) at tick 1 -> (5,3) at tick 2 deposits poo at (1,3), turn UP at 2 to (5,2),
+  // LEFT at 3..7 to (1,2)... wait: even cleaner, deposit poo directly on the straight path to food 1!
+  const pooOptStore = new EventStore({ serviceName: "Game" });
+  startGame(pooOptStore, {
+    gameId: "G-poo-opt",
+    playerName: "Ada",
+    gridSize: "7x7",
+    speed: "Normal",
+    advanced: true,
+    enhancedGraphics: true,
+    species: "european-grass",
+  });
+  // Eat (4,3) at tick 1 -> body (4,3),(3,3),(2,3),(1,3).
+  // Turn UP at tick 1 -> tick 2 head at (4,2), tail (1,3) turns into POO at (1,3)!
+  // Turn LEFT at tick 2 -> tick 3 (3,2), tick 4 (2,2), tick 5 (1,2), tick 6 (0,2)
+  // Turn DOWN at tick 6 -> tick 7 (0,3), tick 8 (0,4)
+  // Turn RIGHT at tick 8 -> tick 9 (1,4), tick 10 (2,4)
+  // Wait: at tick 5 head is at (1,2) facing LEFT. Let's place Food 1 at (2,3) and test routing when (1,3) has poo!
+  // At tick 3 head is at (3,2) facing LEFT, body=(3,2),(4,2),(4,3),(3,3). Poo is at (1,3).
+  // Actually let's test direct block: at tick 2 (4,2) UP? No, eat (4,3) at tick 1, step to (5,3) at tick 2 (poo at (1,3)).
+  // Wait: turn UP at tick 2 -> (5,2) at tick 3 -> RIGHT at tick 3 -> (6,2) at tick 4 -> DOWN at 4 -> (6,3) at 5 -> LEFT at 5 -> (5,3)...
+  // Even simpler: eat (4,3) at tick 1, step to (5,3) at tick 2 (poo at (1,3)), turn DOWN at 2 -> (5,4) at 3, LEFT at 3 -> (4,4)..(0,4) at 8,
+  // UP at 8 -> (0,3) at 9, RIGHT at 9 -> wait: (1,3) has poo!
+  // Put food 1 at (2,3) when head is at (0,3) facing RIGHT? Wait: food 1 is spawned at tick 1 (right after food 0 is eaten), so food 1's legStartTick is tick 1!
+  // Let's make food 0 at (4,3) (eaten tick 1, 30 pts) and food 1 at (1,3) NO (poo is at (1,3) at tick 2!).
+  // How about: at tick 1 (when leg 2 starts!), head=(4,3), tail=(1,3) with pendingPoos=1.
+  // Because pendingPoos=1, (1,3) is destined to become poo on tick 2!
+  // So at tick 1, put Food 1 at (0,3)!
+  // Shortest path from (4,3) to (0,3) if (1,3) wasn't blocked would be going around body (6 steps: UP, LEFT*4, DOWN).
+  // Because (1,3) IS blocked forever by pending poo (turns into poo at tick 2), straight line through (1,3) is impossible!
+  // Going UP at tick 1 -> (4,2) [poo drops at (1,3)], LEFT at tick 2 -> (3,2),(2,2),(1,2),(0,2) at tick 6, DOWN at tick 6 -> (0,3) at tick 7!
+  // Actual steps from tick 1 to tick 7 = 6 steps! Let's verify optimalSteps also equals 6 (30 pts)!
+  pooOptStore.append("Food Spawned", { gameId: "G-poo-opt", foodX: 4, foodY: 3 });
+  pooOptStore.append("Food Spawned", { gameId: "G-poo-opt", foodX: 0, foodY: 3 });
+  pooOptStore.append("Food Spawned", { gameId: "G-poo-opt", foodX: 6, foodY: 6 });
+  changeDirection(pooOptStore, { gameId: "G-poo-opt", tick: 1, direction: "UP" });
+  changeDirection(pooOptStore, { gameId: "G-poo-opt", tick: 2, direction: "LEFT" });
+  changeDirection(pooOptStore, { gameId: "G-poo-opt", tick: 6, direction: "DOWN" });
+
+  const bAt2 = projectGameBoard(pooOptStore.getEvents(), "G-poo-opt", { atTick: 2 });
+  assert.deepEqual(bAt2.poos, [{ x: 1, y: 3, tick: 2 }]);
+  const bAt7 = projectGameBoard(pooOptStore.getEvents(), "G-poo-opt", { atTick: 7 });
+  assert.equal(bAt7.eatenCount, 2);
+  assert.equal(bAt7.lastActualSteps, 6);
+  assert.equal(bAt7.lastOptimalSteps, 6);
+  assert.equal(bAt7.lastAwardedPoints, 30);
+  assert.equal(bAt7.score, 60);
+});
+
+test("Enhanced graphics bulge stays at eaten coordinate until reaching half length, including multiple concurrent bulges", () => {
+  const store = new EventStore({ serviceName: "Game" });
+  startGame(store, {
+    gameId: "G-bulge",
+    playerName: "Ada",
+    gridSize: "15x15",
+    speed: "Normal",
+    enhancedGraphics: true,
+    species: "african-egg-eater",
+  });
+  // Initial head=(7,7) facing RIGHT; body (7,7),(6,7),(5,7), length=3.
+  // Eat #1 at (8,7) on tick 1 -> length=4 (halfLen=2).
+  // Eat #2 at (10,7) on tick 3 -> length=5 (halfLen=2.5).
+  store.append("Food Spawned", { gameId: "G-bulge", foodX: 8, foodY: 7 });
+  store.append("Food Spawned", { gameId: "G-bulge", foodX: 10, foodY: 7 });
+  store.append("Food Spawned", { gameId: "G-bulge", foodX: 0, foodY: 0 });
+
+  // Tick 1: just ate (8,7), segIdx = 0 < 2
+  let b = projectGameBoard(store.getEvents(), "G-bulge", { atTick: 1 });
+  assert.equal(b.length, 4);
+  assert.deepEqual(b.bulges, [{ x: 8, y: 7, eatTick: 1, segIdx: 0 }]);
+  assert.deepEqual(b.bodySegments[0], { x: 8, y: 7 });
+
+  // Tick 2: moved to (9,7), bulge remains at (8,7) at segIdx = 1 < 2
+  b = projectGameBoard(store.getEvents(), "G-bulge", { atTick: 2 });
+  assert.deepEqual(b.bulges, [{ x: 8, y: 7, eatTick: 1, segIdx: 1 }]);
+  assert.deepEqual(b.bodySegments[1], { x: 8, y: 7 });
+
+  // Tick 3: ate #2 at (10,7), length=5 (halfLen=2.5). Bulge #1 at segIdx=2 (< 2.5!) and Bulge #2 at segIdx=0!
+  b = projectGameBoard(store.getEvents(), "G-bulge", { atTick: 3 });
+  assert.equal(b.length, 5);
+  assert.deepEqual(b.bulges, [
+    { x: 8, y: 7, eatTick: 1, segIdx: 2 },
+    { x: 10, y: 7, eatTick: 3, segIdx: 0 },
+  ]);
+
+  // Tick 4: length=5 (halfLen=2.5). Bulge #1 has segIdx=3 >= 2.5 (gone!); Bulge #2 at (10,7) has segIdx=1 (< 2.5)
+  b = projectGameBoard(store.getEvents(), "G-bulge", { atTick: 4 });
+  assert.deepEqual(b.bulges, [{ x: 10, y: 7, eatTick: 3, segIdx: 1 }]);
+
+  // Tick 5: Bulge #2 has segIdx=2 (< 2.5)
+  b = projectGameBoard(store.getEvents(), "G-bulge", { atTick: 5 });
+  assert.deepEqual(b.bulges, [{ x: 10, y: 7, eatTick: 3, segIdx: 2 }]);
+
+  // Tick 6: Bulge #2 has segIdx=3 >= 2.5 (gone!)
+  b = projectGameBoard(store.getEvents(), "G-bulge", { atTick: 6 });
+  assert.deepEqual(b.bulges, []);
+});
+
+test("Enhanced graphics poo obstacles: queued deposits, Hit Poo collision, vacating tail poo collision, food spawner exclusion, and Board Cleared", () => {
+  // 1. Consecutive eats queue pendingPoos and deposit distinct poos, and Hit Poo ends game
+  const store = new EventStore({ serviceName: "Game" });
+  startGame(store, {
+    gameId: "G-poo",
+    playerName: "Ada",
+    gridSize: "7x7",
+    speed: "Normal",
+    enhancedGraphics: true,
+    species: "puget-sound-garter",
+  });
+  // Start: (3,3),(2,3),(1,3). Eat (4,3) at tick 1, eat (5,3) at tick 2 -> pendingPoos=2, body (5,3),(4,3),(3,3),(2,3),(1,3)
+  store.append("Food Spawned", { gameId: "G-poo", foodX: 4, foodY: 3 });
+  store.append("Food Spawned", { gameId: "G-poo", foodX: 5, foodY: 3 });
+  store.append("Food Spawned", { gameId: "G-poo", foodX: 0, foodY: 0 });
+  changeDirection(store, { gameId: "G-poo", tick: 2, direction: "DOWN" });
+  changeDirection(store, { gameId: "G-poo", tick: 3, direction: "LEFT" });
+  changeDirection(store, { gameId: "G-poo", tick: 7, direction: "UP" });
+
+  // At tick 3 (moved DOWN to (5,4)): tail (1,3) vacated -> Poo #1 at (1,3)
+  let b = projectGameBoard(store.getEvents(), "G-poo", { atTick: 3 });
+  assert.deepEqual(b.poos, [{ x: 1, y: 3, tick: 3 }]);
+
+  // At tick 4 (moved LEFT to (4,4)): tail (2,3) vacated -> Poo #2 at (2,3)
+  b = projectGameBoard(store.getEvents(), "G-poo", { atTick: 4 });
+  assert.deepEqual(b.poos, [
+    { x: 1, y: 3, tick: 3 },
+    { x: 2, y: 3, tick: 4 },
+  ]);
+
+  // Move LEFT to (3,4),(2,4),(1,4) by tick 7, then turn UP at tick 7 -> tick 8 hits Poo #1 at (1,3)!
+  b = projectGameBoard(store.getEvents(), "G-poo", { atTick: 8 });
+  assert.equal(b.status, "Game Over");
+  assert.equal(b.reason, "Hit Poo");
+  assert.equal(b.tick, 8);
+
+  // 2. Chasing vacating tail while pendingPoos > 0 triggers Hit Poo
+  const tailPooStore = new EventStore({ serviceName: "Game" });
+  startGame(tailPooStore, {
+    gameId: "G-tail-poo",
+    playerName: "Ada",
+    gridSize: "5x5",
+    speed: "Normal",
+    enhancedGraphics: true,
+    species: "green",
+  });
+  // Body at tick 0: (2,2),(1,2),(0,2). Eat (3,2) at tick 1 -> body (3,2),(2,2),(1,2),(0,2), pendingPoos=1.
+  // Turn DOWN at 1 -> (3,3) at 2 (poo at (0,2)); LEFT at 2 -> (2,3) at 3; LEFT at 3? Already LEFT!
+  // Let's make a 2x2 square with pending poo on vacating tail:
+  // Eat (3,2) at tick 1 -> length=4, pendingPoos=1 -> wait, on tick 2 tail vacates (0,2) and consumes pendingPoos!
+  // To have pendingPoos > 0 while stepping into vacating tail: eat (3,2) at 1 AND (3,3) at 2 -> pendingPoos=2, body (3,3),(3,2),(2,2),(1,2),(0,2) (length 5).
+  // Wait: simpler! Eat (3,2) at 1, eat (3,3) at 2 (turn DOWN at 1), turn LEFT at 2 -> (2,3) at 3 (poo #1 at (0,2), pendingPoos=1, body (2,3),(3,3),(3,2),(2,2),(1,2)).
+  // Wait: to close a 4-cell loop, we need food at the tail-adjacent cell!
+  // At tick 0: (2,2),(1,2),(0,2). Eat (3,2) at 1, DOWN to (3,3) at 2, LEFT to (2,3) at 3, UP to (2,2)?
+  // Wait: at tick 3 with food at (2,3), eat (2,3) at tick 3 -> length=5, pendingPoos=1 (because (0,2) already dropped on tick 2! Oh wait: eat at 1 (+1), tick 2 DOWN (drops 1 -> 0), eat at 3 (+1 -> pendingPoos=1, body=(2,3),(3,3),(3,2),(2,2),(1,2))).
+  // Now at tick 3, turn UP -> tick 4 wants to step into (2,2)? No, (2,2) is segment 3, (1,2) is tail (segment 4)!
+  // Turn LEFT at 3 -> (1,3) at 4 (drops poo at (1,2)), UP at 4 -> (1,2) already poo!
+  // Right: how CAN head step into vacating tail on a grid when pendingPoos > 0?
+  // On a 4-cell 2x2 cycle (length 4): head at (3,3), body (3,2),(2,2),(2,3). Eat at (3,3) when length was 3?
+  // Look: start length 3: (2,2),(1,2),(0,2). Eat (3,2) at tick 1 -> body (3,2),(2,2),(1,2),(0,2) (pendingPoos=1).
+  // Turn DOWN at 1 -> (3,3) at 2 (drops poo at (0,2), body (3,3),(3,2),(2,2),(1,2), pendingPoos=0).
+  // Eat (2,3) at 3 -> body (2,3),(3,3),(3,2),(2,2),(1,2) (length 5, pendingPoos=1).
+  // Still 5 cells. With length 4: eat at tick 3 while length=3 -> impossible, it ate at 1.
+  // Oh! If snake turns UP at 0 -> (2,1), RIGHT at 1 -> (3,1), DOWN at 2 -> (3,2), and Food is at (3,2) eaten at tick 3:
+  // Then at tick 3 body is (3,2),(3,1),(2,1),(2,2), length 4, pendingPoos=1!
+  // Wait: from (3,2) facing DOWN, adjacent to (2,2) is LEFT!
+  // At tick 3, turn LEFT -> nextX=2, nextY=2 which IS the tail (2,2) with pendingPoos=1!
+  tailPooStore.append("Food Spawned", { gameId: "G-tail-poo", foodX: 3, foodY: 2 });
+  tailPooStore.append("Food Spawned", { gameId: "G-tail-poo", foodX: 0, foodY: 0 });
+  changeDirection(tailPooStore, { gameId: "G-tail-poo", tick: 0, direction: "UP" });
+  changeDirection(tailPooStore, { gameId: "G-tail-poo", tick: 1, direction: "RIGHT" });
+  changeDirection(tailPooStore, { gameId: "G-tail-poo", tick: 2, direction: "DOWN" });
+  changeDirection(tailPooStore, { gameId: "G-tail-poo", tick: 3, direction: "LEFT" });
+  const tailAt3 = projectGameBoard(tailPooStore.getEvents(), "G-tail-poo", { atTick: 3 });
+  assert.equal(tailAt3.eatenCount, 1);
+  assert.equal(tailAt3.body, "(3,2);(3,1);(2,1);(2,2)");
+  const tailAt4 = projectGameBoard(tailPooStore.getEvents(), "G-tail-poo", { atTick: 4 });
+  assert.equal(tailAt4.status, "Game Over");
+  assert.equal(tailAt4.reason, "Hit Poo");
+
+  // 3. runFoodSpawner never spawns on poo cells
+  const spawnerStore = new EventStore({ serviceName: "Game" });
+  startGame(spawnerStore, {
+    gameId: "G-spawn-poo",
+    playerName: "Ada",
+    gridSize: "5x5",
+    speed: "Normal",
+    enhancedGraphics: true,
+    species: "green",
+  });
+  spawnerStore.append("Food Spawned", { gameId: "G-spawn-poo", foodX: 3, foodY: 2 });
+  // Eat (3,2) at tick 1, step RIGHT to (4,2) at tick 2 -> poo deposited at (0,2)!
+  // At tick 2, body is (4,2),(3,2),(2,2),(1,2) and poo is at (0,2).
+  // Verify projectFoodSpawnTodo includes (0,2) in occupiedCells and runFoodSpawner picks valid cell for all rng outputs
+  const todo = projectFoodSpawnTodo(spawnerStore.getEvents(), "G-spawn-poo", { atTick: 2 });
+  assert.equal(todo.status, "Needs Food");
+  assert.ok(todo.occupiedCells.some((c) => c.x === 0 && c.y === 2));
+  const spawned = syncFoodOnTick(spawnerStore, { gameId: "G-spawn-poo", atTick: 2, rng: () => 0.5 });
+  assert.equal(spawned.length, 1);
+  const bSpawn = projectGameBoard(spawnerStore.getEvents(), "G-spawn-poo", { atTick: 2 });
+  assert.notEqual(bSpawn.food, "(0,2)");
+
+  // 4. Board Cleared triggers when length + poos.length >= capacity (5x5=25)
+  // Path with 11 eats (length=14) and 11 non-eats (11 poos deposited -> 14 + 11 = 25) is tricky on 5x5;
+  // simpler: 12 eats (length 15) + 10 non-eats (10 poos) = 25! Let's build a clean Hamiltonian-style 25-step snake route where 12 cells are food and 10+ moves vacate tails!
+  const clearPath = [
+    [3, 2], [4, 2], [4, 1], [4, 0], [3, 0], [2, 0], [1, 0], [0, 0],
+    [0, 1], [1, 1], [2, 1], [3, 1],
+    // After 12 steps (if 2 were non-eat and 10 were eat... wait: let's track exact cells!)
+    // Actually: at tick 0, 3 cells occupied (2,2),(1,2),(0,2).
+    // Step 1..22 visit the remaining 22 cells in order!
+    // If we make the LAST 11 steps eats and the FIRST 11 steps non-eats... wait:
+    // During the first 11 non-eats, pendingPoos=0 so NO poos drop! Poos only drop AFTER eats!
+    // So if we eat 11 times on steps 1..11 (length=14, pendingPoos=11), then take 11 non-eat steps on steps 12..22:
+    // Every single one of those 11 non-eat steps vacates a tail cell AND drops a poo behind it (11 poos!),
+    // AND wait: on step 22, length is 14, poos is 11 (total 25), AND we need step 22 to be `didEat` or check!
+    // Let's make steps 1..10 eats (length=13, pendingPoos=10), steps 11..20 non-eats (10 poos dropped, pendingPoos=0),
+    // wait: after step 20 (10 poos + 13 body = 23 cells), eat on step 21 (length=14, poos=10 -> 24, pendingPoos=1),
+    // step 22 non-eat (drops poo #11 -> length=14, poos=11 -> 25) -> wait: if we eat on step 22 instead:
+    // Eat 11 times in steps 1..11 (length=14, pendingPoos=11), then 10 non-eats in steps 12..21 (drops 10 poos, pendingPoos=1, total 24),
+    // then EAT on step 22 -> length becomes 15, poos=10 -> 15 + 10 = 25 -> Board Cleared!!
+    [3, 3], [2, 3], [1, 3], [0, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [4, 3],
+  ];
+  // Total 22 steps visiting all 22 non-starting cells in a simple non-self-intersecting path!
+  // Let's verify all 22 cells in clearPath are unique and disjoint from (2,2),(1,2),(0,2):
+  // Row 2: (3,2),(4,2). Row 1: (4,1),(3,1),(2,1),(1,1),(0,1). Row 0: (4,0),(3,0),(2,0),(1,0),(0,0).
+  // Wait: order in clearPath above: (3,2)->(4,2)->(4,1)->(4,0)->(3,0)->(2,0)->(1,0)->(0,0)->(0,1)->(1,1)->(2,1)->(3,1) then (3,3)? (3,1) to (3,3) skips (3,2)!
+  // Let's make a continuous 22-step path:
+  // (3,2)->(3,1)->(4,1)->(4,0)->(3,0)->(2,0)->(1,0)->(0,0)->(0,1)->(1,1)->(2,1) [11 cells]
+  // Wait from (2,1) can't jump over (2,2) without hitting (2,2)? (2,2) vacates on step 21! Wait: length is 14 so (2,2) is still occupied until step 12+!
+  // Let's route outside! Start (2,2),(1,2),(0,2).
+  // Steps 1..11 (EATS): (3,2)->(4,2)->(4,1)->(4,0)->(3,0)->(2,0)->(1,0)->(0,0)->(0,1)->(1,1)->(2,1) (11 eats -> length=14, tail is STILL at (0,2)!).
+  // Step 12 (non-eat): (3,1)? No, (3,1) isn't adjacent to (2,1) without... wait (3,1) IS adjacent to (2,1)! Wait: (3,2) was visited!
+  // From (2,1) only unvisited neighbor is (2,2)? No, (2,2) is still snake body!
+  // Easy fix: do the 11 eats AFTER entering the top/bottom loop so we exit at (4,3) into row 3 & 4!
+  // Path from (2,2):
+  // (3,2)->(3,1)->(2,1)->(1,1)->(0,1)->(0,0)->(1,0)->(2,0)->(3,0)->(4,0)->(4,1)->(4,2)->(4,3)->(4,4)->(3,4)->(2,4)->(1,4)->(0,4)->(0,3)->(1,3)->(2,3)->(3,3)
+  // Check adjacency of those 22 steps!
+  // (2,2)->(3,2)->(3,1)->(2,1)->(1,1)->(0,1)->(0,0)->(1,0)->(2,0)->(3,0)->(4,0)->(4,1)->(4,2)->(4,3)->(4,4)->(3,4)->(2,4)->(1,4)->(0,4)->(0,3)->(1,3)->(2,3)->(3,3)!
+  // Every consecutive pair is distance 1, all 22 cells are distinct, and none are (2,2),(1,2),(0,2)!
+  // Put Food on steps [0..9] (10 eats -> length 13, pendingPoos=10), leave steps [10..20] empty (11 non-eats -> drops all 10 poos at (0,2),(1,2),(2,2),(3,2)...! Wait: step 10 drops poo #1 at (0,2), step 19 drops poo #10 at (4,0), step 20 vacates (4,1) with 0 poo!),
+  // and put Food #11 on step 21 ((3,3))? Wait: 13 + 10 = 23 + 1 = 24 (< 25).
+  // So put Food on steps [0..10] (11 eats -> length 14, pendingPoos=11), leave steps [11..20] empty (10 non-eats -> drops 10 poos, pendingPoos=1, total 14+10=24!), and put Food #12 on step 21 ((3,3)) -> length becomes 15, poos=10 -> 15 + 10 = 25 -> Board Cleared!!
+  const clear22 = [
+    [3, 2], [3, 1], [2, 1], [1, 1], [0, 1], [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [4, 1],
+    [4, 2], [4, 3], [4, 4], [3, 4], [2, 4], [1, 4], [0, 4], [0, 3], [1, 3], [2, 3], [3, 3],
+  ];
+  const clearStore = new EventStore({ serviceName: "Game" });
+  startGame(clearStore, {
+    gameId: "G-clear-poo",
+    playerName: "Win",
+    gridSize: "5x5",
+    speed: "Normal",
+    enhancedGraphics: true,
+    species: "european-grass",
+  });
+  for (let i = 0; i <= 10; i += 1) {
+    clearStore.append("Food Spawned", { gameId: "G-clear-poo", foodX: clear22[i][0], foodY: clear22[i][1] });
+  }
+  clearStore.append("Food Spawned", { gameId: "G-clear-poo", foodX: clear22[21][0], foodY: clear22[21][1] });
+
+  let cur = [2, 2];
+  let dir = "RIGHT";
+  for (let t = 0; t < clear22.length; t += 1) {
+    const [nx, ny] = clear22[t];
+    const neededDir = nx > cur[0] ? "RIGHT" : nx < cur[0] ? "LEFT" : ny > cur[1] ? "DOWN" : "UP";
+    if (neededDir !== dir) {
+      changeDirection(clearStore, { gameId: "G-clear-poo", tick: t, direction: neededDir });
+      dir = neededDir;
+    }
+    cur = [nx, ny];
+  }
+  const clearedBoard = projectGameBoard(clearStore.getEvents(), "G-clear-poo", { atTick: 22 });
+  assert.equal(clearedBoard.status, "Game Over");
+  assert.equal(clearedBoard.reason, "Board Cleared");
+  assert.equal(clearedBoard.length, 15);
+  assert.equal(clearedBoard.poos.length, 10);
+  assert.equal(clearedBoard.length + clearedBoard.poos.length, 25);
+});
+
+test("Combined Advanced + Enhanced Graphics scrubbing, branching, and cached vs cold replay equivalence", () => {
+  const store = new EventStore({ serviceName: "Game" });
+  const t0 = 1_700_000_000_000;
+  startGame(store, {
+    gameId: "G-comb",
+    playerName: "Ada",
+    gridSize: "7x7",
+    speed: "Normal",
+    advanced: true,
+    enhancedGraphics: true,
+    species: "african-egg-eater",
+    timestamp: new Date(t0).toISOString(),
+  });
+  store.append("Food Spawned", { gameId: "G-comb", foodX: 4, foodY: 3 });
+  store.append("Food Spawned", { gameId: "G-comb", foodX: 4, foodY: 5 });
+  store.append("Food Spawned", { gameId: "G-comb", foodX: 0, foodY: 0 });
+
+  // Eat (4,3) at tick 1 (+30), turn DOWN at 1 -> (4,4) at 2 (poo at (1,3)), eat (4,5) at tick 3 (+30), turn LEFT at 3
+  changeDirection(store, { gameId: "G-comb", tick: 1, direction: "DOWN" });
+  changeDirection(store, { gameId: "G-comb", tick: 3, direction: "LEFT" });
+  // Turn UP at 6 from (1,5) -> (1,4) at 7 -> hits poo at (1,3) at tick 8!
+  changeDirection(store, { gameId: "G-comb", tick: 6, direction: "UP" });
+
+  // Warm cache up to tick 8 (Game Over: Hit Poo)
+  const overBoard = projectGameBoard(store.getEvents(), "G-comb", { nowMs: t0 + 8 * 140 });
+  assert.equal(overBoard.status, "Game Over");
+  assert.equal(overBoard.reason, "Hit Poo");
+  assert.equal(overBoard.score, 60);
+
+  // Verify every tick 0..8 cached matches cold replay exactly on all fields including bulges, poos, score
+  for (let tk = 0; tk <= 8; tk += 1) {
+    const cached = projectGameBoard(store.getEvents(), "G-comb", { atTick: tk });
+    const cold = projectGameBoard(store.getEvents(), "G-comb", { atTick: tk, bypassCache: true });
+    for (const f of ["tick", "score", "length", "status", "reason", "body", "advanced", "enhancedGraphics", "species"]) {
+      assert.equal(cached[f], cold[f], `tick=${tk} mismatch on ${f}`);
+    }
+    assert.deepEqual(cached.bulges, cold.bulges, `tick=${tk} bulges mismatch`);
+    assert.deepEqual(cached.poos, cold.poos, `tick=${tk} poos mismatch`);
+  }
+
+  // Branch at tick 6 and turn DOWN instead of UP to avoid poo!
+  const bMs = t0 + 5000;
+  branchGame(store, {
+    gameId: "G-comb-b",
+    parentGameId: "G-comb",
+    branchTick: 6,
+    nowMs: t0 + 8 * 140,
+    timestamp: new Date(bMs).toISOString(),
+  });
+  changeDirection(store, { gameId: "G-comb-b", tick: 6, direction: "DOWN" });
+  const branchCached = projectGameBoard(store.getEvents(), "G-comb-b", { atTick: 7 });
+  const branchCold = projectGameBoard(store.getEvents(), "G-comb-b", { atTick: 7, bypassCache: true });
+  assert.equal(branchCached.status, "Running");
+  assert.equal(branchCached.score, 60);
+  assert.deepEqual(branchCached.poos, branchCold.poos);
+  assert.deepEqual(branchCached.bulges, branchCold.bulges);
+  assert.equal(branchCached.body, branchCold.body);
+
+  // Leaderboard includes parent Game Over entry with mode flags
+  const lb = projectLeaderboard(store.getEvents(), { nowMs: bMs });
+  assert.equal(lb.length, 1);
+  assert.equal(lb[0].gameId, "G-comb");
+  assert.equal(lb[0].score, 60);
+  assert.equal(lb[0].advanced, true);
+  assert.equal(lb[0].enhancedGraphics, true);
+  assert.equal(lb[0].species, "african-egg-eater");
 });

@@ -24,13 +24,21 @@ export function projectLeaderboard(gameEvents, { nowMs = Date.now(), atTickMap =
       atTickMap && atTickMap[gid] != null ? { atTick: atTickMap[gid] } : { nowMs };
     const board = projectGameBoard(gameEvents, gid, opts);
     if (board && board.status === "Game Over") {
-      completed.push({
+      const entry = {
         gameId: board.gameId,
         playerName: board.playerName,
         score: board.score,
         gridSize: board.gridSize,
         order,
-      });
+      };
+      if (board.advanced) {
+        entry.advanced = true;
+      }
+      if (board.enhancedGraphics) {
+        entry.enhancedGraphics = true;
+        entry.species = board.species;
+      }
+      completed.push(entry);
     }
   }
 

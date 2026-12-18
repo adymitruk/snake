@@ -165,6 +165,110 @@ body {
   outline-offset: 1px;
 }
 
+.options-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.check-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.62rem 0.75rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.check-field:hover {
+  border-color: var(--blue);
+}
+
+.check-field input[type="checkbox"] {
+  margin-top: 0.18rem;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.check-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.check-copy strong {
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.check-copy small {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.species-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(11, 16, 27, 0.45);
+}
+
+.species-picker[hidden],
+.mode-strip[hidden],
+.mode-pill[hidden] {
+  display: none;
+}
+
+#species-preview-canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 1;
+  border-radius: 8px;
+  border: 1px solid #263629;
+  background: #162018;
+  display: block;
+}
+
+.mode-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.mode-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.24rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.mode-pill.is-advanced {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--blue);
+}
+
+.mode-pill.is-bonus {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: var(--accent-dim);
+  color: #86efac;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
